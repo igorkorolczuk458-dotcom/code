@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 
@@ -2248,7 +2249,7 @@ namespace Gra_RPG
             if (gracz.level < 50)
             {
                 PiszPowoli("Mordeczko dzis nie jest wtorek dzis nie ma automatów");
-                return; 
+                return;
             }
 
             if (gracz.ZakonczonyQuestlineDzordzo)
@@ -2261,7 +2262,7 @@ namespace Gra_RPG
             {
                 case 0:
                     PiszPowoli("DZORDZO777 : Witaj Automatowiczu tutaj dzordzo czy chcesz pokręcić ze mna wtorkowe automaty? | 1. Tak \t2. Nie");
-                    string wybor = Console.ReadLine();
+                    string wybor = Console.ReadLine()?.Trim();
 
                     if (wybor == "1")
                     {
@@ -2271,8 +2272,8 @@ namespace Gra_RPG
                         Console.WriteLine("Nagroda: 200 złota i 100 XP");
                         Console.ResetColor();
 
-                        gracz.AktywnyQuestDzordzo = 1; 
-                        ResetujLicznikiZombie(gracz);  
+                        gracz.AktywnyQuestDzordzo = 1;
+                        ResetujLicznikiZombie(gracz);
                         ZapisGry.Zapisz(gracz);
                     }
                     else if (wybor == "2")
@@ -2299,14 +2300,47 @@ namespace Gra_RPG
                     }
                     else
                     {
-                        
                         PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciRezonatorzy}/5).");
+                    }
+                    break;
+                case 2:
+                    if (gracz.ZabiciZroslacy >= 5)
+                    {
+                        PiszPowoli("DZORDZO777 : MEGA BIG WIN! Dobra robota, maszyna sypie aż miło!");
+                        ZakonczQuestDzordzo(gracz, 250, 150, 3);
+
+                        PiszPowoli("DZORDZO777 : Słuchaj, żeby dojść do sali VIP i zgarnąć główną pulę, musimy wyczyścić cały ten lokal. Zobacz, po automatach skaczą jakieś pokraki!");
+                        PiszPowoli("Zadanie : Zabij 5 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 300 złota i 200 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciZroslacy}/5).");
+                    }
+                    break;
+
+                case 3:
+                    if (gracz.ZabiciSkoczcy >= 5)
+                    {
+                        PiszPowoli("DZORDZO777 : Pięknie, przestały wreszcie skakać po przyciskach! Lecimy dalej z tematem!");
+                        ZakonczQuestDzordzo(gracz, 300, 200, 4);
+
+                        PiszPowoli("DZORDZO777 : Nastepne zadanie to : ...");
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciSkoczcy}/5).");
                     }
                     break;
             }
         }
 
-        static void ZakonczQuestDzordzo(bohater gracz, int zloto, int xp, int kolejnyQuest)
+
+
+
+                    static void ZakonczQuestDzordzo(bohater gracz, int zloto, int xp, int kolejnyQuest)
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine($"Otrzymujesz nagrodę: +{zloto} złota oraz +{xp} XP!");
