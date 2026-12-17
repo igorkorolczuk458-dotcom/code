@@ -30,7 +30,6 @@ namespace Gra_RPG
 
                 if (gracz == null) return null;
 
-
                 gracz.mikstury = gracz.mikstury ?? new Mikstury();
                 gracz.ekwipunek = gracz.ekwipunek ?? new Ekwipunek();
 
@@ -59,7 +58,6 @@ namespace Gra_RPG
         public int Leczenie { get; set; } = 0;
     }
 
-
     public class Przedmiot
     {
         public string Slot { get; set; }
@@ -71,7 +69,6 @@ namespace Gra_RPG
         public int Mana { get; set; }
         public int Kryt { get; set; }
     }
-
 
     public class Ekwipunek
     {
@@ -112,12 +109,11 @@ namespace Gra_RPG
         public int ZabiciRycerzePrzysiegi { get; set; } = 0;
         public int ZabiciPaladyni { get; set; } = 0;
         public int ZabiteDowolneRycerze { get; set; } = 0;
-        public int PokonanyDowodcaRycerz { get ; set; } = 0;
+        public bool PokonanyDowodcaRycerzy { get; set; } = false;
 
         public bool CzyZyje()
         {
-            if (HP > 0) return true;
-            else return false;
+            return HP > 0;
         }
     }
 
@@ -133,13 +129,45 @@ namespace Gra_RPG
 
         public bool CzyZyje()
         {
-            if (HP > 0) return true;
-            else return false;
+            return HP > 0;
         }
     }
 
     internal class Program
     {
+        // =====================================================================
+        //                OBLICZANIE DEFENSYWY I KRYTYKÓW
+        // =====================================================================
+        static int ObliczObrazenia(int atakPrzeciwnika, int defensywaGracza)
+        {
+            double redukcja = defensywaGracza * 0.0003; // 100 Def = 3% redukcji, 2000 Def = 60% redukcji
+            if (redukcja > 0.80) redukcja = 0.80; // Maksymalnie 80% redukcji
+
+            int otrzymaneObrazenia = (int)Math.Round(atakPrzeciwnika * (1.0 - redukcja));
+            return Math.Max(1, otrzymaneObrazenia);
+        }
+
+        static int PobierzSzanseNaKryt(bohater gracz)
+        {
+            int szansa = 5; // Bazowe 5% szansy na krytyk
+            if (gracz.ekwipunek.Bron != null) szansa += gracz.ekwipunek.Bron.Kryt;
+            if (gracz.ekwipunek.Artefakt != null) szansa += gracz.ekwipunek.Artefakt.Kryt;
+            return Math.Min(100, szansa);
+        }
+
+        static int ObliczAtakGracza(bohater gracz, Random losuj, out bool czyKrytyk)
+        {
+            int szansaNaKryt = PobierzSzanseNaKryt(gracz);
+            if (losuj.Next(1, 101) <= szansaNaKryt)
+            {
+                czyKrytyk = true;
+                return (int)Math.Round(gracz.CalkowityAtak * 1.5);
+            }
+
+            czyKrytyk = false;
+            return gracz.CalkowityAtak;
+        }
+
         static void SprawdzAwans(bohater gracz)
         {
             while (gracz.xp >= 100)
@@ -160,8 +188,6 @@ namespace Gra_RPG
         // =====================================================================
         //                              KOWAL
         // =====================================================================
-
-
         static Przedmiot PobierzZalozony(bohater gracz, string slot)
         {
             switch (slot)
@@ -175,7 +201,6 @@ namespace Gra_RPG
             }
         }
 
-
         static void UstawZalozony(bohater gracz, Przedmiot p)
         {
             switch (p.Slot)
@@ -188,7 +213,6 @@ namespace Gra_RPG
                 default: gracz.ekwipunek.Artefakt = p; break;
             }
         }
-
 
         static void Kup(bohater gracz, string slot, string nazwa, int cena, int atk, int def, int hp, int mana, int kryt)
         {
@@ -622,9 +646,7 @@ namespace Gra_RPG
                 }
             }
         }
-        // =====================================================================
-        // GŁÓWNA FUNKCJA KOWALA - wywoływana z Huba
-        // =====================================================================
+
         static void Kowal(bohater gracz)
         {
             bool wKuzni = true;
@@ -660,12 +682,9 @@ namespace Gra_RPG
                 }
             }
         }
-        // =====================================================================
-        //Koniec Funkcji Z kowalem
-        // =====================================================================
 
         // =====================================================================
-        // Funkcja z Miksturami
+        //                       SKLEP Z MIKSTURAMI
         // =====================================================================
         static void Mikstury(bohater gracz)
         {
@@ -742,16 +761,10 @@ namespace Gra_RPG
                 }
             }
         }
-        // =====================================================================
-        // Koniec funkcji z Miksturami
-        // =====================================================================
-
-       
 
         // =====================================================================
         //                              HUB
         // =====================================================================
-
         static void Hub(bohater gracz)
         {
             bool wHubie = true;
@@ -807,7 +820,6 @@ namespace Gra_RPG
                             spawnerGhouli(gracz);
                         }
                     }
-
                     else if (wyborLoch == "2")
                     {
                         if (gracz.level >= 10)
@@ -841,12 +853,16 @@ namespace Gra_RPG
                 }
                 else if (wybor == "3")
                 {
+                    double redukcjaProcent = Math.Min(80.0, Math.Round(gracz.defensywa * 0.03, 1));
+                    int szansaKryt = PobierzSzanseNaKryt(gracz);
+
                     Console.WriteLine("\n--- STATYSTYKI ---");
                     Console.WriteLine($"Nick: {gracz.nick} ({gracz.klasa})");
                     Console.WriteLine($"Wyspa: {gracz.wyspa}");
                     Console.WriteLine($"Poziom: {gracz.level} ({gracz.xp}/100 XP)");
                     Console.WriteLine($"HP: {gracz.HP}/{gracz.BazoweMaxHP} | Mana: {gracz.mana}");
-                    Console.WriteLine($"Atak: {gracz.CalkowityAtak} | Defensywa: {gracz.defensywa} | Złoto: {gracz.zloto}");
+                    Console.WriteLine($"Atak: {gracz.CalkowityAtak} (Szansa na kryt: {szansaKryt}% | Mnożnik: 1.5x)");
+                    Console.WriteLine($"Defensywa: {gracz.defensywa} (Redukcja: {redukcjaProcent}%) | Złoto: {gracz.zloto}");
                     Console.WriteLine($"Mikstury - Leczenie: {gracz.mikstury.Leczenie} | Siła: {gracz.mikstury.Sila} | Szybkość: {gracz.mikstury.Szybkosc} | Defensywa: {gracz.mikstury.Defensywa}");
                     Console.WriteLine("--- ZAŁOŻONE PRZEDMIOTY ---");
                     Console.WriteLine($"Hełm: {(gracz.ekwipunek.Helm != null ? gracz.ekwipunek.Helm.Nazwa : "brak")}");
@@ -875,25 +891,11 @@ namespace Gra_RPG
 
                     switch (wybor2)
                     {
-                        case "1":
-                            Kowal(gracz);
-                            break;
-
-                        case "2":
-                            {
-                                Mikstury(gracz);
-                                break;
-                            }
-
-                        case "3":
-                            Wiedzma(gracz);
-                            break;
-                        case "4":
-                            Console.WriteLine("Wracasz do HUBu.");
-                            break;
-                        default:
-                            Console.WriteLine("Nieprawidłowy wybór");
-                            break;
+                        case "1": Kowal(gracz); break;
+                        case "2": Mikstury(gracz); break;
+                        case "3": Wiedzma(gracz); break;
+                        case "4": Console.WriteLine("Wracasz do HUBu."); break;
+                        default: Console.WriteLine("Nieprawidłowy wybór"); break;
                     }
                 }
                 else if (wybor == "6")
@@ -925,8 +927,9 @@ namespace Gra_RPG
                 }
             }
         }
+
         // =====================================================================
-        //Spawner Ghouli
+        //                           SPAWNER GHOULI
         // =====================================================================
         static void spawnerGhouli(bohater gracz)
         {
@@ -978,44 +981,58 @@ namespace Gra_RPG
                     ghoul.NagrodaZloto = 8;
                     ghoul.Kolor = "czerwony";
                 }
+
                 Console.WriteLine("=====================================================================");
                 Kolory($"\nZa ściany nagle wyłania się: {ghoul.Nazwa} (LVL: {ghoul.Level}, HP: {ghoul.HP})", ghoul.Kolor);
                 Console.WriteLine("=====================================================================");
 
                 int atakPrzedWalka = gracz.CalkowityAtak;
+                int defensywaPrzedWalka = gracz.defensywa;
                 bool uciekl = false;
 
                 while (gracz.CzyZyje() && ghoul.CzyZyje())
                 {
-                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Twój Atak: {gracz.CalkowityAtak}");
+                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
                     Console.WriteLine("Wybierz akcję:");
                     Console.WriteLine("1. Atakuj mieczem");
                     Console.WriteLine("2. Uciekaj");
                     Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
                     Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                    Console.WriteLine("5. Statystyki");
-                    Console.WriteLine("6. Zapisz i wyjdź z gry");
+                    Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
+                    Console.WriteLine("6. Statystyki");
+                    Console.WriteLine("7. Zapisz i wyjdź z gry");
 
                     string wybor = Console.ReadLine();
 
                     if (wybor == "1")
                     {
-                        ghoul.HP -= gracz.CalkowityAtak;
-                        int wyswietlaneHPGhoula = ghoul.HP;
-                        if (wyswietlaneHPGhoula < 0) wyswietlaneHPGhoula = 0;
+                        int zadaneObrazenia = ObliczAtakGracza(gracz, losuj, out bool czyKrytyk);
+                        ghoul.HP -= zadaneObrazenia;
+                        int wyswietlaneHPGhoula = Math.Max(0, ghoul.HP);
 
-                        Console.WriteLine($"Machasz mieczem! {ghoul.Nazwa} obrywa za {gracz.CalkowityAtak} obr. (Zostało mu {wyswietlaneHPGhoula} HP)");
+                        if (czyKrytyk)
+                        {
+                            Console.ForegroundColor = ConsoleColor.Yellow;
+                            Console.Write("KRYTYK! (1.5x) ");
+                            Console.ResetColor();
+                        }
+                        Console.WriteLine($"Machasz mieczem! {ghoul.Nazwa} obrywa za {zadaneObrazenia} obr. (Zostało mu {wyswietlaneHPGhoula} HP)");
 
                         if (ghoul.CzyZyje())
                         {
                             int unik = losuj.Next(0, 2);
                             if (unik == 0)
                             {
-                                gracz.HP -= ghoul.Atak;
-                                int wyswietlaneHPGracza = gracz.HP;
-                                if (wyswietlaneHPGracza < 0) wyswietlaneHPGracza = 0;
+                                int otrzymaneObrazenia = ObliczObrazenia(ghoul.Atak, gracz.defensywa);
+                                int zablokowane = ghoul.Atak - otrzymaneObrazenia;
 
-                                Console.WriteLine($"{ghoul.Nazwa} kontratakuje za {ghoul.Atak} obr.! Twoje HP: {wyswietlaneHPGracza}");
+                                gracz.HP -= otrzymaneObrazenia;
+                                int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
+
+                                if (zablokowane > 0)
+                                    Console.WriteLine($"{ghoul.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
+                                else
+                                    Console.WriteLine($"{ghoul.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
                             }
                             else
                             {
@@ -1047,8 +1064,7 @@ namespace Gra_RPG
                         if (gracz.mikstury.Leczenie > 0)
                         {
                             gracz.mikstury.Leczenie--;
-                            gracz.HP += 30;
-                            if (gracz.HP > gracz.BazoweMaxHP) gracz.HP = gracz.BazoweMaxHP;
+                            gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
 
                             Console.Write("Pijesz potkę, która daje ci ");
                             Console.ForegroundColor = ConsoleColor.Green;
@@ -1059,19 +1075,36 @@ namespace Gra_RPG
                         else
                         {
                             gracz.HP -= 5;
-                            int wyswietlaneHPGracza = gracz.HP;
-                            if (wyswietlaneHPGracza < 0) wyswietlaneHPGracza = 0;
-
+                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
                             Console.WriteLine($"Skończyły ci się potki! Będąc zajęty szukaniem, ghoul cię atakuje za 5 HP. Twoje HP: {wyswietlaneHPGracza}");
                         }
                     }
                     else if (wybor == "5")
                     {
-                        Console.WriteLine($"Twój Level to: {gracz.level} ({gracz.xp}/100 XP), HP: {gracz.HP}/{gracz.BazoweMaxHP}, Mana: {gracz.mana}, Złoto: {gracz.zloto}");
+                        if (gracz.mikstury.Defensywa > 0)
+                        {
+                            gracz.mikstury.Defensywa--;
+                            int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
+                            gracz.defensywa += bonusDef;
+                            double aktualnaRedukcja = Math.Min(80.0, gracz.defensywa * 0.03);
+
+                            Console.ForegroundColor = ConsoleColor.Cyan;
+                            Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
+                            Console.ResetColor();
+                        }
+                        else
+                        {
+                            Console.WriteLine("Brak mikstur defensywy!");
+                        }
                     }
                     else if (wybor == "6")
                     {
+                        Console.WriteLine($"Twój Level to: {gracz.level} ({gracz.xp}/100 XP), HP: {gracz.HP}/{gracz.BazoweMaxHP}, Def: {gracz.defensywa}, Kryt: {PobierzSzanseNaKryt(gracz)}%, Mana: {gracz.mana}, Złoto: {gracz.zloto}");
+                    }
+                    else if (wybor == "7")
+                    {
                         gracz.CalkowityAtak = atakPrzedWalka;
+                        gracz.defensywa = defensywaPrzedWalka;
                         ZapisGry.Zapisz(gracz);
                         Console.WriteLine("\nKoniec gry, Dziękujemy za granie!");
                         Environment.Exit(0);
@@ -1083,6 +1116,7 @@ namespace Gra_RPG
                 }
 
                 gracz.CalkowityAtak = atakPrzedWalka;
+                gracz.defensywa = defensywaPrzedWalka;
 
                 if (!gracz.CzyZyje())
                 {
@@ -1146,6 +1180,9 @@ namespace Gra_RPG
             }
         }
 
+        // =====================================================================
+        //                           WALKA Z BOSSEM
+        // =====================================================================
         static void WalkaZBossem(bohater gracz)
         {
             Random losuj = new Random();
@@ -1163,6 +1200,7 @@ namespace Gra_RPG
             Console.WriteLine("========================================");
 
             int atakPrzedWalka = gracz.CalkowityAtak;
+            int defensywaPrzedWalka = gracz.defensywa;
             bool pierwszyAtak = true;
 
             if (gracz.level < 20)
@@ -1173,17 +1211,16 @@ namespace Gra_RPG
 
             while (gracz.CzyZyje() && boss.CzyZyje())
             {
-                int wyswietlaneHPBossa = boss.HP;
-                if (wyswietlaneHPBossa < 0) wyswietlaneHPBossa = 0;
-
-                Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Twój Atak: {gracz.CalkowityAtak}");
+                int wyswietlaneHPBossa = Math.Max(0, boss.HP);
+                Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
                 Console.WriteLine($"{boss.Nazwa} HP: {wyswietlaneHPBossa}");
                 Console.WriteLine("Wybierz akcję:");
                 Console.WriteLine("1. Atakuj mieczem");
                 Console.WriteLine("2. Uciekaj do HUBu");
                 Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
                 Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                Console.WriteLine("5. Statystyki");
+                Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
+                Console.WriteLine("6. Statystyki");
 
                 string wybor = Console.ReadLine();
                 if (wybor == "1")
@@ -1195,11 +1232,17 @@ namespace Gra_RPG
                     }
                     else
                     {
-                        boss.HP -= gracz.CalkowityAtak;
-                        wyswietlaneHPBossa = boss.HP;
-                        if (wyswietlaneHPBossa < 0) wyswietlaneHPBossa = 0;
+                        int zadaneObrazenia = ObliczAtakGracza(gracz, losuj, out bool czyKrytyk);
+                        boss.HP -= zadaneObrazenia;
+                        wyswietlaneHPBossa = Math.Max(0, boss.HP);
 
-                        Console.WriteLine($"Uderzasz BOSS'a {boss.Nazwa} za {gracz.CalkowityAtak} obr! Zostało mu {wyswietlaneHPBossa} HP");
+                        if (czyKrytyk)
+                        {
+                            Console.ForegroundColor = ConsoleColor.Yellow;
+                            Console.Write("KRYTYK! (1.5x) ");
+                            Console.ResetColor();
+                        }
+                        Console.WriteLine($"Uderzasz BOSS'a {boss.Nazwa} za {zadaneObrazenia} obr! Zostało mu {wyswietlaneHPBossa} HP");
                     }
 
                     if (boss.CzyZyje())
@@ -1207,11 +1250,16 @@ namespace Gra_RPG
                         int unik = losuj.Next(0, 3);
                         if (unik != 0)
                         {
-                            gracz.HP -= boss.Atak;
-                            int wyswietlaneHPGracza = gracz.HP;
-                            if (wyswietlaneHPGracza < 0) wyswietlaneHPGracza = 0;
+                            int otrzymaneObrazenia = ObliczObrazenia(boss.Atak, gracz.defensywa);
+                            int zablokowane = boss.Atak - otrzymaneObrazenia;
 
-                            Console.WriteLine($"{boss.Nazwa} kontratakuje za {boss.Atak} obr.! Twoje HP: {wyswietlaneHPGracza}");
+                            gracz.HP -= otrzymaneObrazenia;
+                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
+
+                            if (zablokowane > 0)
+                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
+                            else
+                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
                         }
                         else
                         {
@@ -1223,6 +1271,7 @@ namespace Gra_RPG
                 {
                     Console.WriteLine("Obsrałeś Gacie uciekasz do HUBa");
                     gracz.CalkowityAtak = atakPrzedWalka;
+                    gracz.defensywa = defensywaPrzedWalka;
                     return;
                 }
                 else if (wybor == "3")
@@ -1243,8 +1292,7 @@ namespace Gra_RPG
                     if (gracz.mikstury.Leczenie > 0)
                     {
                         gracz.mikstury.Leczenie--;
-                        gracz.HP += 30;
-                        if (gracz.HP > gracz.BazoweMaxHP) gracz.HP = gracz.BazoweMaxHP;
+                        gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
 
                         Console.Write("Pijesz potkę, która daje ci ");
                         Console.ForegroundColor = ConsoleColor.Green;
@@ -1259,12 +1307,30 @@ namespace Gra_RPG
                 }
                 else if (wybor == "5")
                 {
+                    if (gracz.mikstury.Defensywa > 0)
+                    {
+                        gracz.mikstury.Defensywa--;
+                        int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
+                        gracz.defensywa += bonusDef;
+                        double aktualnaRedukcja = Math.Min(80.0, gracz.defensywa * 0.03);
+
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Brak mikstur defensywy!");
+                    }
+                }
+                else if (wybor == "6")
+                {
                     Console.WriteLine("\n--- STATYSTYKI ---");
                     Console.WriteLine($"Nick: {gracz.nick} ({gracz.klasa})");
                     Console.WriteLine($"Wyspa: {gracz.wyspa}");
                     Console.WriteLine($"Poziom: {gracz.level} ({gracz.xp}/100 XP)");
                     Console.WriteLine($"HP: {gracz.HP}/{gracz.BazoweMaxHP} | Mana: {gracz.mana}");
-                    Console.WriteLine($"Atak: {gracz.CalkowityAtak} | Złoto: {gracz.zloto}");
+                    Console.WriteLine($"Atak: {gracz.CalkowityAtak} (Kryt: {PobierzSzanseNaKryt(gracz)}%) | Defensywa: {gracz.defensywa} | Złoto: {gracz.zloto}");
                     Console.WriteLine($"Mikstury - Leczenie: {gracz.mikstury.Leczenie} | Siła: {gracz.mikstury.Sila} | Szybkość: {gracz.mikstury.Szybkosc} | Defensywa: {gracz.mikstury.Defensywa}");
                     Console.WriteLine("------------------");
                 }
@@ -1275,6 +1341,7 @@ namespace Gra_RPG
             }
 
             gracz.CalkowityAtak = atakPrzedWalka;
+            gracz.defensywa = defensywaPrzedWalka;
 
             if (!gracz.CzyZyje())
             {
@@ -1295,8 +1362,9 @@ namespace Gra_RPG
                 Console.WriteLine("========================================");
             }
         }
+
         // =====================================================================
-        //Reset Licznikow 
+        //                           RESET LICZNIKÓW
         // =====================================================================
         static void ResetujLiczniki(bohater gracz)
         {
@@ -1304,9 +1372,6 @@ namespace Gra_RPG
             gracz.ZabiteGhoule = 0;
             gracz.ZabiteSilneGhoule = 0;
         }
-        // =====================================================================
-        //Reset Licznikow Rycerzy
-        // =====================================================================
 
         static void ResetujLicznikiRycerzy(bohater gracz)
         {
@@ -1314,8 +1379,9 @@ namespace Gra_RPG
             gracz.ZabiciRycerzePrzysiegi = 0;
             gracz.ZabiciPaladyni = 0;
         }
+
         // =====================================================================
-        //Spawner Rycerzy
+        //                          SPAWNER RYCERZY
         // =====================================================================
         static void SpawnerRyczerzy(bohater gracz)
         {
@@ -1367,44 +1433,58 @@ namespace Gra_RPG
                     Rycerz.NagrodaZloto = 40;
                     Rycerz.Kolor = "czerwony";
                 }
+
                 Console.WriteLine("=====================================================================");
                 Kolory($"\nNagle z gleby wygrzebuje się: {Rycerz.Nazwa} (LVL: {Rycerz.Level}, HP: {Rycerz.HP})", Rycerz.Kolor);
                 Console.WriteLine("=====================================================================");
 
                 int atakPrzedWalka = gracz.CalkowityAtak;
+                int defensywaPrzedWalka = gracz.defensywa;
                 bool ucieczka = false;
 
                 while (gracz.CzyZyje() && Rycerz.CzyZyje())
                 {
-                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Twój Atak: {gracz.CalkowityAtak}");
+                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
                     Console.WriteLine("Wybierz akcję:");
                     Console.WriteLine("1. Atakuj mieczem");
                     Console.WriteLine("2. Uciekaj");
                     Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
                     Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                    Console.WriteLine("5. Statystyki");
-                    Console.WriteLine("6. Zapisz i wyjdź z gry");
+                    Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
+                    Console.WriteLine("6. Statystyki");
+                    Console.WriteLine("7. Zapisz i wyjdź z gry");
 
                     string wybor = Console.ReadLine();
 
                     if (wybor == "1")
                     {
-                        Rycerz.HP -= gracz.CalkowityAtak;
-                        int wyswietlaneHPRycerza = Rycerz.HP;
-                        if (wyswietlaneHPRycerza < 0) wyswietlaneHPRycerza = 0;
+                        int zadaneObrazenia = ObliczAtakGracza(gracz, losuj, out bool czyKrytyk);
+                        Rycerz.HP -= zadaneObrazenia;
+                        int wyswietlaneHPRycerza = Math.Max(0, Rycerz.HP);
 
-                        Console.WriteLine($"Machasz mieczem! {Rycerz.Nazwa} obrywa za {gracz.CalkowityAtak} obr. (Zostało mu {wyswietlaneHPRycerza} HP)");
+                        if (czyKrytyk)
+                        {
+                            Console.ForegroundColor = ConsoleColor.Yellow;
+                            Console.Write("KRYTYK! (1.5x) ");
+                            Console.ResetColor();
+                        }
+                        Console.WriteLine($"Machasz mieczem! {Rycerz.Nazwa} obrywa za {zadaneObrazenia} obr. (Zostało mu {wyswietlaneHPRycerza} HP)");
 
                         if (Rycerz.CzyZyje())
                         {
                             int unik = losuj.Next(0, 2);
                             if (unik == 0)
                             {
-                                gracz.HP -= Rycerz.Atak;
-                                int wyswietlaneHPGracza = gracz.HP;
-                                if (wyswietlaneHPGracza < 0) wyswietlaneHPGracza = 0;
+                                int otrzymaneObrazenia = ObliczObrazenia(Rycerz.Atak, gracz.defensywa);
+                                int zablokowane = Rycerz.Atak - otrzymaneObrazenia;
 
-                                Console.WriteLine($"{Rycerz.Nazwa} kontratakuje za {Rycerz.Atak} obr.! Twoje HP: {wyswietlaneHPGracza}");
+                                gracz.HP -= otrzymaneObrazenia;
+                                int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
+
+                                if (zablokowane > 0)
+                                    Console.WriteLine($"{Rycerz.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
+                                else
+                                    Console.WriteLine($"{Rycerz.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
                             }
                             else
                             {
@@ -1436,8 +1516,7 @@ namespace Gra_RPG
                         if (gracz.mikstury.Leczenie > 0)
                         {
                             gracz.mikstury.Leczenie--;
-                            gracz.HP += 30;
-                            if (gracz.HP > gracz.BazoweMaxHP) gracz.HP = gracz.BazoweMaxHP;
+                            gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
 
                             Console.Write("Pijesz potkę, która daje ci ");
                             Console.ForegroundColor = ConsoleColor.Green;
@@ -1448,19 +1527,36 @@ namespace Gra_RPG
                         else
                         {
                             gracz.HP -= 5;
-                            int wyswietlaneHPGracza = gracz.HP;
-                            if (wyswietlaneHPGracza < 0) wyswietlaneHPGracza = 0;
-
+                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
                             Console.WriteLine($"Skończyły ci się potki! Będąc zajęty szukaniem, rycerz cię atakuje za 5 HP. Twoje HP: {wyswietlaneHPGracza}");
                         }
                     }
                     else if (wybor == "5")
                     {
-                        Console.WriteLine($"Twój Level to: {gracz.level} ({gracz.xp}/100 XP), HP: {gracz.HP}/{gracz.BazoweMaxHP}, Mana: {gracz.mana}, Złoto: {gracz.zloto}");
+                        if (gracz.mikstury.Defensywa > 0)
+                        {
+                            gracz.mikstury.Defensywa--;
+                            int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
+                            gracz.defensywa += bonusDef;
+                            double aktualnaRedukcja = Math.Min(80.0, gracz.defensywa * 0.03);
+
+                            Console.ForegroundColor = ConsoleColor.Cyan;
+                            Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
+                            Console.ResetColor();
+                        }
+                        else
+                        {
+                            Console.WriteLine("Brak mikstur defensywy!");
+                        }
                     }
                     else if (wybor == "6")
                     {
+                        Console.WriteLine($"Twój Level to: {gracz.level} ({gracz.xp}/100 XP), HP: {gracz.HP}/{gracz.BazoweMaxHP}, Def: {gracz.defensywa}, Kryt: {PobierzSzanseNaKryt(gracz)}%, Mana: {gracz.mana}, Złoto: {gracz.zloto}");
+                    }
+                    else if (wybor == "7")
+                    {
                         gracz.CalkowityAtak = atakPrzedWalka;
+                        gracz.defensywa = defensywaPrzedWalka;
                         ZapisGry.Zapisz(gracz);
                         Console.WriteLine("\nKoniec gry, Dziękujemy za granie!");
                         Environment.Exit(0);
@@ -1472,6 +1568,7 @@ namespace Gra_RPG
                 }
 
                 gracz.CalkowityAtak = atakPrzedWalka;
+                gracz.defensywa = defensywaPrzedWalka;
 
                 if (!gracz.CzyZyje())
                 {
@@ -1522,7 +1619,6 @@ namespace Gra_RPG
 
         static void DowodcaRycerzy(bohater gracz)
         {
-
         }
 
         static void PiszPowoli(string tekst)
@@ -1534,8 +1630,9 @@ namespace Gra_RPG
             }
             Console.WriteLine();
         }
+
         // =====================================================================
-        //Questline Grega
+        //                          QUESTLINE GREGA
         // =====================================================================
         static void rozmawiajZGriegiem(bohater gracz)
         {
@@ -1663,8 +1760,9 @@ namespace Gra_RPG
                 PiszPowoli("Greg: Nie mam już dla ciebie więcej zadań, bohaterze!");
             }
         }
+
         // =====================================================================
-        //Questline Wiedźmy
+        //                         QUESTLINE WIEDŹMY
         // =====================================================================
         static void Wiedzma(bohater gracz)
         {
@@ -1831,9 +1929,7 @@ namespace Gra_RPG
                     break;
             }
         }
-        // =====================================================================
-        //Zakończenie questu wiedzmy
-        // =====================================================================
+
         static void ZakonczQuestWiedzmy(bohater gracz, int zloto, int xp, int kolejnyQuest)
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
@@ -1848,11 +1944,9 @@ namespace Gra_RPG
             ZapisGry.Zapisz(gracz);
         }
 
-
         // =====================================================================
-        //Funkcja zmiany kolorów
+        //                       FUNKCJA ZMIANY KOLORÓW
         // =====================================================================
-
         static void Kolory(string tekst, string kolor = "bialy")
         {
             if (kolor == "czerwony") Console.ForegroundColor = ConsoleColor.Red;
@@ -1864,10 +1958,10 @@ namespace Gra_RPG
             Console.WriteLine(tekst);
             Console.ResetColor();
         }
-        // =====================================================================
-        //Głowna Funkcja
-        // =====================================================================
 
+        // =====================================================================
+        //                            GŁÓWNA FUNKCJA
+        // =====================================================================
         static void Main(string[] args)
         {
             bohater gracz = ZapisGry.Wczytaj();
@@ -2000,7 +2094,7 @@ namespace Gra_RPG
                     gracz.CalkowityAtak += mieczStartowy.Atk;
 
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("\n[OTRZYMANO PRZEDMIOT]: Drewniany miecz (+10 Ataku) - założony automatycznie!");
+                    Console.WriteLine("\n[OTRZYMANO PRZEDMIOT]: Drewniany miecz (+10 Ataku, +5% Kryt) - założony automatycznie!");
                     Console.ResetColor();
                     Thread.Sleep(1000);
 
@@ -2021,6 +2115,7 @@ namespace Gra_RPG
                     Console.WriteLine("=== TRENING WALKI ===");
                     Console.WriteLine("Przed Tobą stoi Manekin Treningowy (HP: 25). Pokonaj go!");
                     int hpManekina = 25;
+                    Random losujTrening = new Random();
 
                     while (hpManekina > 0)
                     {
@@ -2033,8 +2128,16 @@ namespace Gra_RPG
 
                         if (akcja == "1")
                         {
-                            hpManekina -= gracz.CalkowityAtak;
-                            Console.WriteLine($"Uderzasz manekina za {gracz.CalkowityAtak} obrażeń!");
+                            int zadane = ObliczAtakGracza(gracz, losujTrening, out bool czyKrytyk);
+                            hpManekina -= zadane;
+
+                            if (czyKrytyk)
+                            {
+                                Console.ForegroundColor = ConsoleColor.Yellow;
+                                Console.Write("KRYTYK! (1.5x) ");
+                                Console.ResetColor();
+                            }
+                            Console.WriteLine($"Uderzasz manekina za {zadane} obrażeń!");
                             if (hpManekina > 0)
                             {
                                 Console.WriteLine("Manekin oddaje (ćwiczebnie) za 2 obr. (W prawdziwej walce masz 50% szans na unik!).");
@@ -2104,7 +2207,6 @@ namespace Gra_RPG
 
                 ZapisGry.Zapisz(gracz);
             }
-
 
             Hub(gracz);
         }
