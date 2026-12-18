@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -79,6 +80,7 @@ namespace Gra_RPG
         public Przedmiot Buty { get; set; }
         public Przedmiot Bron { get; set; }
         public Przedmiot Artefakt { get; set; }
+        public Przedmiot Artefakt2 { get; set; }
     }
 
     public class bohater
@@ -166,6 +168,7 @@ namespace Gra_RPG
             int szansa = 5;
             if (gracz.ekwipunek.Bron != null) szansa += gracz.ekwipunek.Bron.Kryt;
             if (gracz.ekwipunek.Artefakt != null) szansa += gracz.ekwipunek.Artefakt.Kryt;
+            if (gracz.ekwipunek.Artefakt2 != null) szansa += gracz.ekwipunek.Artefakt2.Kryt;
             return Math.Min(100, szansa);
         }
 
@@ -213,15 +216,125 @@ namespace Gra_RPG
             Console.WriteLine($"Złoto: {gracz.zloto}");
             Console.WriteLine("----------------------------------------");
             Console.WriteLine("ZAŁOŻONY EKWIPUNEK:");
-            Console.WriteLine($"  Hełm:     {gracz.ekwipunek.Helm?.Nazwa ?? "Brak"}");
-            Console.WriteLine($"  Klata:    {gracz.ekwipunek.Klata?.Nazwa ?? "Brak"}");
-            Console.WriteLine($"  Spodnie:  {gracz.ekwipunek.Spodnie?.Nazwa ?? "Brak"}");
-            Console.WriteLine($"  Buty:     {gracz.ekwipunek.Buty?.Nazwa ?? "Brak"}");
-            Console.WriteLine($"  Broń:     {gracz.ekwipunek.Bron?.Nazwa ?? "Brak"}");
-            Console.WriteLine($"  Artefakt: {gracz.ekwipunek.Artefakt?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Hełm:       {gracz.ekwipunek.Helm?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Klata:      {gracz.ekwipunek.Klata?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Spodnie:    {gracz.ekwipunek.Spodnie?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Buty:       {gracz.ekwipunek.Buty?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Broń:       {gracz.ekwipunek.Bron?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Artefakt 1: {gracz.ekwipunek.Artefakt?.Nazwa ?? "Brak"}");
+            Console.WriteLine($"  Artefakt 2: {gracz.ekwipunek.Artefakt2?.Nazwa ?? "Brak"}");
             Console.WriteLine("----------------------------------------");
             Console.WriteLine($"MIKSTURY: Leczenie: {gracz.mikstury.Leczenie} | Siła: {gracz.mikstury.Sila} | Szybkość: {gracz.mikstury.Szybkosc} | Defensywa: {gracz.mikstury.Defensywa}");
             Console.WriteLine("========================================");
+        }
+
+        // =====================================================================
+        //                            EKWIPUNEK
+        // =====================================================================
+        static string StatyPrzedmiotu(Przedmiot p)
+        {
+            var staty = new List<string>();
+            if (p.Atk != 0) staty.Add($"Atk:{p.Atk}");
+            if (p.Def != 0) staty.Add($"Def:{p.Def}");
+            if (p.HP != 0) staty.Add($"HP:{p.HP}");
+            if (p.Mana != 0) staty.Add($"Mana:{p.Mana}");
+            if (p.Kryt != 0) staty.Add($"Kryt:{p.Kryt}%");
+            return string.Join(" ", staty);
+        }
+
+        static void PokazEkwipunek(bohater gracz)
+        {
+            var e = gracz.ekwipunek;
+            const int szerokoscLewej = 48;
+
+            var lewa = new List<(string Tekst, ConsoleColor Kolor)>();
+
+            void Naglowek(string t) => lewa.Add(($"--- {t} ---", ConsoleColor.Yellow));
+            void Slot(string etykieta, Przedmiot p)
+            {
+                if (p == null)
+                {
+                    lewa.Add(($"{etykieta,-10}: Brak", ConsoleColor.DarkGray));
+                    lewa.Add(("", ConsoleColor.Gray));
+                }
+                else
+                {
+                    lewa.Add(($"{etykieta,-10}: {p.Nazwa}", ConsoleColor.Cyan));
+                    lewa.Add(($"            {StatyPrzedmiotu(p)}", ConsoleColor.Gray));
+                }
+            }
+
+            Naglowek("PANCERZ");
+            Slot("Hełm", e.Helm);
+            Slot("Klata", e.Klata);
+            Slot("Spodnie", e.Spodnie);
+            Slot("Buty", e.Buty);
+            Naglowek("BROŃ");
+            Slot("Broń", e.Bron);
+            Naglowek("ARTEFAKTY");
+            Slot("Artefakt 1", e.Artefakt);
+            Slot("Artefakt 2", e.Artefakt2);
+
+            var wszystkie = new[] { e.Helm, e.Klata, e.Spodnie, e.Buty, e.Bron, e.Artefakt, e.Artefakt2 };
+            int sumaAtk = 0, sumaDef = 0, sumaHP = 0, sumaMana = 0, sumaKryt = 0;
+            foreach (var p in wszystkie)
+            {
+                if (p == null) continue;
+                sumaAtk += p.Atk;
+                sumaDef += p.Def;
+                sumaHP += p.HP;
+                sumaMana += p.Mana;
+                sumaKryt += p.Kryt;
+            }
+
+            var prawa = new List<string>
+            {
+                "--- BONUSY ---",
+                $"Atak:    +{sumaAtk}",
+                $"Obrona:  +{sumaDef}",
+                $"HP:      +{sumaHP}",
+                $"Mana:    +{sumaMana}",
+                $"Kryt:    +{sumaKryt}%",
+                "",
+                "--- MIKSTURY ---",
+                $"Leczenie:  {gracz.mikstury.Leczenie}",
+                $"Siła:      {gracz.mikstury.Sila}",
+                $"Szybkość:  {gracz.mikstury.Szybkosc}",
+                $"Defensywa: {gracz.mikstury.Defensywa}",
+                "",
+                $"Złoto: {gracz.zloto}"
+            };
+
+            Console.WriteLine("\n==================================================================================");
+            Console.WriteLine("                                    EKWIPUNEK                                     ");
+            Console.WriteLine("==================================================================================");
+
+            int wiersze = Math.Max(lewa.Count, prawa.Count);
+            for (int i = 0; i < wiersze; i++)
+            {
+                if (i < lewa.Count)
+                {
+                    Console.ForegroundColor = lewa[i].Kolor;
+                    Console.Write(lewa[i].Tekst.PadRight(szerokoscLewej));
+                }
+                else
+                {
+                    Console.Write(new string(' ', szerokoscLewej));
+                }
+
+                Console.ResetColor();
+                Console.Write("| ");
+
+                if (i < prawa.Count)
+                {
+                    if (prawa[i].StartsWith("---")) Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.Write(prawa[i]);
+                }
+                Console.ResetColor();
+                Console.WriteLine();
+            }
+
+            Console.WriteLine("==================================================================================");
         }
 
         // =====================================================================
@@ -236,6 +349,7 @@ namespace Gra_RPG
                 case "Spodnie": return gracz.ekwipunek.Spodnie;
                 case "Buty": return gracz.ekwipunek.Buty;
                 case "Bron": return gracz.ekwipunek.Bron;
+                case "Artefakt2": return gracz.ekwipunek.Artefakt2;
                 default: return gracz.ekwipunek.Artefakt;
             }
         }
@@ -249,12 +363,44 @@ namespace Gra_RPG
                 case "Spodnie": gracz.ekwipunek.Spodnie = p; break;
                 case "Buty": gracz.ekwipunek.Buty = p; break;
                 case "Bron": gracz.ekwipunek.Bron = p; break;
+                case "Artefakt2": gracz.ekwipunek.Artefakt2 = p; break;
                 default: gracz.ekwipunek.Artefakt = p; break;
             }
         }
 
         static void Kup(bohater gracz, string slot, string nazwa, int cena, int atk, int def, int hp, int mana, int kryt)
         {
+            if (slot == "Artefakt")
+            {
+                var e = gracz.ekwipunek;
+
+                if ((e.Artefakt != null && e.Artefakt.Nazwa == nazwa) ||
+                    (e.Artefakt2 != null && e.Artefakt2.Nazwa == nazwa))
+                {
+                    Console.WriteLine("Już masz ten artefakt założony.");
+                    return;
+                }
+
+                if (e.Artefakt == null) slot = "Artefakt";
+                else if (e.Artefakt2 == null) slot = "Artefakt2";
+                else
+                {
+                    Console.WriteLine("Masz już 2 artefakty. Który chcesz zastąpić?");
+                    Console.WriteLine($"1. {e.Artefakt.Nazwa}");
+                    Console.WriteLine($"2. {e.Artefakt2.Nazwa}");
+                    Console.WriteLine("0. Anuluj");
+                    string w = Console.ReadLine()?.Trim();
+
+                    if (w == "1") slot = "Artefakt";
+                    else if (w == "2") slot = "Artefakt2";
+                    else
+                    {
+                        Console.WriteLine("Anulowano zakup.");
+                        return;
+                    }
+                }
+            }
+
             Przedmiot obecny = PobierzZalozony(gracz, slot);
 
             if (obecny != null && obecny.Nazwa == nazwa)
@@ -928,6 +1074,7 @@ namespace Gra_RPG
                 Console.WriteLine("5. Przejście do dzielnicy sklepowej");
                 Console.WriteLine("6. Zapisz i wyjdź z gry");
                 Console.WriteLine("7. Usuń konto");
+                Console.WriteLine("E. Ekwipunek");
                 Console.WriteLine("----------------------------------------");
                 Console.Write("Twój wybór: ");
 
@@ -1068,6 +1215,10 @@ namespace Gra_RPG
                 {
                     PokazStatystyki(gracz);
                 }
+                else if (wybor != null && wybor.Equals("e", StringComparison.OrdinalIgnoreCase))
+                {
+                    PokazEkwipunek(gracz);
+                }
                 else if (wybor == "5")
                 {
                     DzielnicaSklepowa(gracz);
@@ -1129,13 +1280,13 @@ namespace Gra_RPG
         // =====================================================================
         class UstawieniaWalki
         {
-            public int UnikBazowy = 50;               
-            public int UnikZMikstura = 75;           
-            public bool MagOslabiony = false;         
-            public int LvlBezStrachu = 0;             
-            public int LvlPierwszeChybienie = 0;      
-            public bool KaraZaPustaMiksture = false;  
-            public bool MoznaZapisac = false;         
+            public int UnikBazowy = 50;
+            public int UnikZMikstura = 75;
+            public bool MagOslabiony = false;
+            public int LvlBezStrachu = 0;
+            public int LvlPierwszeChybienie = 0;
+            public bool KaraZaPustaMiksture = false;
+            public bool MoznaZapisac = false;
             public string OpisAtaku = "Atakujesz!";
             public string OpisUcieczki = "Uciekasz w popłochu!";
         }
@@ -1188,6 +1339,7 @@ namespace Gra_RPG
                 Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
                 Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
                 Console.WriteLine("7. Statystyki");
+                Console.WriteLine("E. Ekwipunek");
                 if (u.MoznaZapisac) Console.WriteLine("8. Zapisz i wyjdź z gry");
 
                 string wybor = Console.ReadLine()?.Trim();
@@ -1306,6 +1458,10 @@ namespace Gra_RPG
                 else if (wybor == "7")
                 {
                     PokazStatystyki(gracz);
+                }
+                else if (wybor != null && wybor.Equals("e", StringComparison.OrdinalIgnoreCase))
+                {
+                    PokazEkwipunek(gracz);
                 }
                 else if (wybor == "8" && u.MoznaZapisac)
                 {
@@ -2050,7 +2206,6 @@ namespace Gra_RPG
         }
 
 
-
         // =====================================================================
         //                       QUESTLINE DZORDZO
         // =====================================================================
@@ -2323,8 +2478,7 @@ namespace Gra_RPG
             SprawdzAwans(gracz);
             ZapisGry.Zapisz(gracz);
         }
-        
-        
+
 
         // =====================================================================
         //                       FUNKCJA ZMIANY KOLORÓW
@@ -2569,8 +2723,9 @@ namespace Gra_RPG
 
                     Console.WriteLine("\n=== ZASADY PRZETRWANIA (WAŻNE!) ===");
                     Console.WriteLine("1. BLOKADA LOCHÓW: Gdy wejdziesz polować na ghoule, nie wrócisz do HUBu, dopóki nie wbijesz 5 POZIOMU!");
-                    Console.WriteLine("2. PRZYGOTOWANIE: Zanim tam pójdziesz, zajrzyj w HUBie do 'Dzielnicy sklepowej' (opcja 4) po mikstury leczenia (10g/szt.) lub sprzęt u Kowala.");
+                    Console.WriteLine("2. PRZYGOTOWANIE: Zanim tam pójdziesz, zajrzyj w HUBie do 'Dzielnicy sklepowej' (opcja 5) po mikstury leczenia (10g/szt.) lub sprzęt u Kowala.");
                     Console.WriteLine("3. CELE GRY: Od 10 LVL możesz wyzwać BOSSa (BERU), a od 15 LVL odwiedź Chatkę Wiedźmy w Dzielnicy Sklepowej.");
+                    Console.WriteLine("4. EKWIPUNEK: Wpisz E (w HUBie lub w walce), aby zobaczyć założony sprzęt.");
                     Console.WriteLine("\nNaciśnij dowolny klawisz, aby podejść do Grega po pierwsze zadanie...");
                     Console.ReadKey();
 
