@@ -922,11 +922,12 @@ namespace Gra_RPG
                 Console.WriteLine($"Gracz: {gracz.nick} | LVL: {gracz.level} | HP: {gracz.HP}/{gracz.BazoweMaxHP} | Złoto: {gracz.zloto}");
                 Console.WriteLine("----------------------------------------");
                 Console.WriteLine("1. Idź do lochów");
-                Console.WriteLine("2. Porozmawiaj z Gregiem");
-                Console.WriteLine("3. Statystyki postaci i ekwipunek");
-                Console.WriteLine("4. Przejście do dzielnicy sklepowej");
-                Console.WriteLine("5. Zapisz i wyjdź z gry");
-                Console.WriteLine("6. Usuń konto");
+                Console.WriteLine("2. Skorzystaj z mapy");
+                Console.WriteLine("3. Porozmawiaj z Gregiem");
+                Console.WriteLine("4. Statystyki postaci i ekwipunek");
+                Console.WriteLine("5. Przejście do dzielnicy sklepowej");
+                Console.WriteLine("6. Zapisz i wyjdź z gry");
+                Console.WriteLine("7. Usuń konto");
                 Console.WriteLine("----------------------------------------");
                 Console.Write("Twój wybór: ");
 
@@ -1045,18 +1046,33 @@ namespace Gra_RPG
                 }
                 else if (wybor == "2")
                 {
-                    Console.WriteLine();
-                    rozmawiajZGriegiem(gracz);
+                    if (gracz.ZakonczonyQuestlineGrega == true && gracz.ZakonczonyQuestlineWiedzmy == true && gracz.ZakonczonyQuestlineDzordzo == true)
+                    {
+                        Console.WriteLine("\nMAPA");
+                        Console.WriteLine("1. Wyspa Adriana Nowaka Żalno");
+                        Console.WriteLine("2. Wyspa Pawła Zduniaka");
+                        Console.Write("Naciśnij Enter, aby wrócić do HUBu...");
+                        Console.ReadLine();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Zanim zaczniesz pływać na inne wyspy najpierw skończ wszystkie questy z tej wyspy");
+                    }
                 }
                 else if (wybor == "3")
                 {
-                    PokazStatystyki(gracz);
+                    Console.WriteLine();
+                    rozmawiajZGriegiem(gracz);
                 }
                 else if (wybor == "4")
                 {
-                    DzielnicaSklepowa(gracz);
+                    PokazStatystyki(gracz);
                 }
                 else if (wybor == "5")
+                {
+                    DzielnicaSklepowa(gracz);
+                }
+                else if (wybor == "6")
                 {
                     ZapisGry.Zapisz(gracz);
                     Console.ForegroundColor = ConsoleColor.Green;
@@ -1064,7 +1080,7 @@ namespace Gra_RPG
                     Console.ResetColor();
                     wHubie = false;
                 }
-                else if (wybor == "6")
+                else if (wybor == "7")
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.Write("\nCzy na pewno chcesz trwale usunąć zapis gry? (1. Tak / 2. Nie): ");
@@ -1113,13 +1129,13 @@ namespace Gra_RPG
         // =====================================================================
         class UstawieniaWalki
         {
-            public int UnikBazowy = 50;               // % szansy na unik
-            public int UnikZMikstura = 75;            // % szansy na unik po miksturze szybkości
-            public bool MagOslabiony = false;         // Mag zadaje 2x mniej obrażeń
-            public int LvlBezStrachu = 0;             // poniżej tego poziomu gracz bije o 25% słabiej (0 = wyłączone)
-            public int LvlPierwszeChybienie = 0;      // poniżej tego poziomu pierwszy cios pudłuje (0 = wyłączone)
-            public bool KaraZaPustaMiksture = false;  // próba wypicia pustej mikstury kosztuje 5 HP
-            public bool MoznaZapisac = false;         // opcja "Zapisz i wyjdź z gry" w trakcie walki
+            public int UnikBazowy = 50;               
+            public int UnikZMikstura = 75;           
+            public bool MagOslabiony = false;         
+            public int LvlBezStrachu = 0;             
+            public int LvlPierwszeChybienie = 0;      
+            public bool KaraZaPustaMiksture = false;  
+            public bool MoznaZapisac = false;         
             public string OpisAtaku = "Atakujesz!";
             public string OpisUcieczki = "Uciekasz w popłochu!";
         }
@@ -2307,7 +2323,8 @@ namespace Gra_RPG
             SprawdzAwans(gracz);
             ZapisGry.Zapisz(gracz);
         }
-
+        
+        
 
         // =====================================================================
         //                       FUNKCJA ZMIANY KOLORÓW
