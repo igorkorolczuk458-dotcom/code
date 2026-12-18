@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 
@@ -118,6 +117,7 @@ namespace Gra_RPG
         public int ZabiciRezonatorzy { get; set; } = 0;
         public int ZabiciZroslacy { get; set; } = 0;
         public int ZabiciSkoczcy { get; set; } = 0;
+        public bool ZabityBossKasyna { get; set; } = false;
 
         public bool CzyZyje()
         {
@@ -150,8 +150,8 @@ namespace Gra_RPG
         // =====================================================================
         static double PobierzRedukcjeObrony(int defensywaGracza)
         {
-            double redukcja = defensywaGracza * 0.0003; // 100 Def = 3% redukcji, 2000 Def = 60% redukcji
-            return Math.Min(0.80, redukcja); // Maksymalnie 80% redukcji
+            double redukcja = defensywaGracza * 0.0003;
+            return Math.Min(0.80, redukcja);
         }
 
         static int ObliczObrazenia(int atakPrzeciwnika, int defensywaGracza)
@@ -163,7 +163,7 @@ namespace Gra_RPG
 
         static int PobierzSzanseNaKryt(bohater gracz)
         {
-            int szansa = 5; // Bazowe 5% szansy na krytyk
+            int szansa = 5;
             if (gracz.ekwipunek.Bron != null) szansa += gracz.ekwipunek.Bron.Kryt;
             if (gracz.ekwipunek.Artefakt != null) szansa += gracz.ekwipunek.Artefakt.Kryt;
             return Math.Min(100, szansa);
@@ -725,7 +725,7 @@ namespace Gra_RPG
         // =====================================================================
         //                       SKLEP Z MIKSTURAMI
         // =====================================================================
-        static void Mikstury(bohater gracz)
+        static void SklepZMiksturami(bohater gracz)
         {
             bool wSklepie = true;
             while (wSklepie)
@@ -801,6 +801,81 @@ namespace Gra_RPG
             }
         }
 
+        // =====================================================================
+        //                CHATKA WIEDŹMY, KASYNO I DZIELNICA SKLEPOWA
+        // =====================================================================
+        static void ChatkaWiedzmy(bohater gracz)
+        {
+            bool wChatce = true;
+            while (wChatce)
+            {
+                Console.Clear();
+                Console.WriteLine("========================================");
+                Console.WriteLine("             CHATKA WIEDŹMY             ");
+                Console.WriteLine("========================================");
+                Console.WriteLine("W powietrzu unosi się zapach ziół i dymu. Przy bulgoczącym kotle stoi Wiedźma.");
+                Console.WriteLine("----------------------------------------");
+                Console.WriteLine("1. Podejdź do Wiedźmy i porozmawiaj o zadaniach (od 15 poziomu)");
+                Console.WriteLine("0. Wyjdź z chatki");
+                Console.Write("\nTwój wybór: ");
+
+                string wybor = Console.ReadLine()?.Trim();
+                if (wybor == "1")
+                {
+                    Console.WriteLine();
+                    Wiedzma(gracz);
+                    Console.WriteLine("\nNaciśnij dowolny klawisz...");
+                    Console.ReadKey();
+                }
+                else if (wybor == "0")
+                {
+                    wChatce = false;
+                }
+                else
+                {
+                    Console.WriteLine("Nieprawidłowy wybór.");
+                    Console.ReadKey();
+                }
+            }
+        }
+
+        static void KasynoDzordza(bohater gracz)
+        {
+            bool wKasynie = true;
+            while (wKasynie)
+            {
+                Console.Clear();
+                Console.WriteLine("========================================");
+                Console.WriteLine("           KASYNO POD SIÓDEMKĄ          ");
+                Console.WriteLine("========================================");
+                PokazZloto(gracz);
+                Console.WriteLine("Wszędzie migają neony, a w kącie przy złotym automacie siedzi DZORDZO777 i ostro kręci bębnami.");
+                Console.WriteLine("----------------------------------------");
+                Console.WriteLine("1. Podejdź do automatu i zagraj / pogadaj z DZORDZO777 (od 50 poziomu)");
+                Console.WriteLine("0. Wyjdź z kasyna");
+                Console.Write("\nTwój wybór: ");
+
+                string wybor = Console.ReadLine()?.Trim();
+                if (wybor == "1")
+                {
+                    Console.Clear();
+                    Console.WriteLine("Podchodzisz do migającego automatu, przy którym siedzi DZORDZO777...\n");
+                    DzordzoAutomaty(gracz);
+                    Console.WriteLine("\nNaciśnij dowolny klawisz...");
+                    Console.ReadKey();
+                }
+                else if (wybor == "0")
+                {
+                    wKasynie = false;
+                }
+                else
+                {
+                    Console.WriteLine("Nieprawidłowy wybór.");
+                    Console.ReadKey();
+                }
+            }
+        }
+
         static void DzielnicaSklepowa(bohater gracz)
         {
             bool wDzielnicy = true;
@@ -813,13 +888,17 @@ namespace Gra_RPG
                 PokazZloto(gracz);
                 Console.WriteLine("1. Kuźnia u Kowala (Zbroja, Bronie, Artefakty)");
                 Console.WriteLine("2. Sklep z Miksturami");
+                Console.WriteLine("3. Chatka Wiedźmy");
+                Console.WriteLine("4. Kasyno");
                 Console.WriteLine("0. Wróć do HUBu");
                 Console.Write("\nTwój wybór: ");
 
-                switch (Console.ReadLine())
+                switch (Console.ReadLine()?.Trim())
                 {
                     case "1": Kowal(gracz); break;
-                    case "2": Mikstury(gracz); break;
+                    case "2": SklepZMiksturami(gracz); break;
+                    case "3": ChatkaWiedzmy(gracz); break;
+                    case "4": KasynoDzordza(gracz); break;
                     case "0": wDzielnicy = false; break;
                     default:
                         Console.WriteLine("Nieprawidłowy wybór.");
@@ -844,15 +923,14 @@ namespace Gra_RPG
                 Console.WriteLine("----------------------------------------");
                 Console.WriteLine("1. Idź do lochów");
                 Console.WriteLine("2. Porozmawiaj z Gregiem");
-                Console.WriteLine("3. Porozmawiaj z Wiedźmą (od 15 poziomu)");
-                Console.WriteLine("4. Statystyki postaci i ekwipunek");
-                Console.WriteLine("5. Przejście do dzielnicy sklepowej");
-                Console.WriteLine("6. Zapisz i wyjdź z gry");
-                Console.WriteLine("7. Usuń konto");
+                Console.WriteLine("3. Statystyki postaci i ekwipunek");
+                Console.WriteLine("4. Przejście do dzielnicy sklepowej");
+                Console.WriteLine("5. Zapisz i wyjdź z gry");
+                Console.WriteLine("6. Usuń konto");
                 Console.WriteLine("----------------------------------------");
                 Console.Write("Twój wybór: ");
 
-                string wybor = Console.ReadLine();
+                string wybor = Console.ReadLine()?.Trim();
 
                 if (wybor == "1")
                 {
@@ -861,9 +939,11 @@ namespace Gra_RPG
                     Console.WriteLine("2. Zawalcz z BOSS'em BERU (od 10 poziomu)");
                     Console.WriteLine("3. Poluj na martwych rycerzy (od 15 poziomu)");
                     Console.WriteLine("4. Zawalcz z Dowódcą Rycerzy (od 30 poziomu)");
-                    Console.WriteLine("5. Wróć do HUBu");
+                    Console.WriteLine("5. Wejdź do Kasyna z Zombie (od 77 poziomu)");
+                    Console.WriteLine("6. Zawalcz z Bossem Kasyna (od 85 poziomu)");
+                    Console.WriteLine("7. Wróć do HUBu");
                     Console.Write("Twój wybór: ");
-                    string wyborLoch = Console.ReadLine();
+                    string wyborLoch = Console.ReadLine()?.Trim();
 
                     if (wyborLoch == "1")
                     {
@@ -873,7 +953,7 @@ namespace Gra_RPG
                             Console.WriteLine("1. Tak");
                             Console.WriteLine("2. Nie, chcę dalej polować na ghoule");
                             Console.Write("Twój wybór: ");
-                            string wyborBoss = Console.ReadLine();
+                            string wyborBoss = Console.ReadLine()?.Trim();
 
                             if (wyborBoss == "1")
                             {
@@ -911,7 +991,7 @@ namespace Gra_RPG
                         else
                         {
                             Console.ForegroundColor = ConsoleColor.Red;
-                            Console.WriteLine($"\nMusisz mieć minimum 15 poziom, aby walczyć z martwymi rycerzami! (Twój poziom: {gracz.level})");
+                            Console.WriteLine($"\nMusisz mieć minimum 15 poziom, aby walczyć z martwymi rycerzy! (Twój poziom: {gracz.level})");
                             Console.ResetColor();
                         }
                     }
@@ -928,6 +1008,40 @@ namespace Gra_RPG
                             Console.ResetColor();
                         }
                     }
+                    else if (wyborLoch == "5")
+                    {
+                        if (gracz.level >= 77)
+                        {
+                            SpawnerZombie(gracz);
+                        }
+                        else
+                        {
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine($"\nMusisz mieć minimum 77 poziom, aby wejść do Kasyna! (Twój poziom: {gracz.level})");
+                            Console.ResetColor();
+                        }
+                    }
+                    else if (wyborLoch == "6")
+                    {
+                        if (gracz.level >= 85)
+                        {
+                            OgromnyAutomat(gracz);
+                        }
+                        else
+                        {
+                            Console.ForegroundColor = ConsoleColor.Red;
+                            Console.WriteLine($"\nMusisz mieć minimum 85 poziom, aby wyzwać Bossa Kasyna! (Twój poziom: {gracz.level})");
+                            Console.ResetColor();
+                        }
+                    }
+                    else if (wyborLoch == "7")
+                    {
+                        Console.WriteLine("Wracasz do HUBu.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Nieprawidłowy wybór w lochach.");
+                    }
                 }
                 else if (wybor == "2")
                 {
@@ -936,18 +1050,13 @@ namespace Gra_RPG
                 }
                 else if (wybor == "3")
                 {
-                    Console.WriteLine();
-                    Wiedzma(gracz);
+                    PokazStatystyki(gracz);
                 }
                 else if (wybor == "4")
                 {
-                    PokazStatystyki(gracz);
-                }
-                else if (wybor == "5")
-                {
                     DzielnicaSklepowa(gracz);
                 }
-                else if (wybor == "6")
+                else if (wybor == "5")
                 {
                     ZapisGry.Zapisz(gracz);
                     Console.ForegroundColor = ConsoleColor.Green;
@@ -955,12 +1064,12 @@ namespace Gra_RPG
                     Console.ResetColor();
                     wHubie = false;
                 }
-                else if (wybor == "7")
+                else if (wybor == "6")
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.Write("\nCzy na pewno chcesz trwale usunąć zapis gry? (1. Tak / 2. Nie): ");
                     Console.ResetColor();
-                    if (Console.ReadLine() == "1")
+                    if (Console.ReadLine()?.Trim() == "1")
                     {
                         ZapisGry.UsunZapis();
                         Console.WriteLine("Konto zostało usunięte. Zamykanie gry...");
@@ -990,6 +1099,7 @@ namespace Gra_RPG
             gracz.ZabiciRycerzePrzysiegi = 0;
             gracz.ZabiciPaladyni = 0;
         }
+
         static void ResetujLicznikiZombie(bohater gracz)
         {
             gracz.ZabiciRezonatorzy = 0;
@@ -997,9 +1107,239 @@ namespace Gra_RPG
             gracz.ZabiciSkoczcy = 0;
         }
 
+
+        // =====================================================================
+        //                         WSPÓLNY SYSTEM WALKI
+        // =====================================================================
+        class UstawieniaWalki
+        {
+            public int UnikBazowy = 50;               // % szansy na unik
+            public int UnikZMikstura = 75;            // % szansy na unik po miksturze szybkości
+            public bool MagOslabiony = false;         // Mag zadaje 2x mniej obrażeń
+            public int LvlBezStrachu = 0;             // poniżej tego poziomu gracz bije o 25% słabiej (0 = wyłączone)
+            public int LvlPierwszeChybienie = 0;      // poniżej tego poziomu pierwszy cios pudłuje (0 = wyłączone)
+            public bool KaraZaPustaMiksture = false;  // próba wypicia pustej mikstury kosztuje 5 HP
+            public bool MoznaZapisac = false;         // opcja "Zapisz i wyjdź z gry" w trakcie walki
+            public string OpisAtaku = "Atakujesz!";
+            public string OpisUcieczki = "Uciekasz w popłochu!";
+        }
+
+        static void AtakPrzeciwnika(bohater gracz, Przeciwnik wrog, int szansaUniku)
+        {
+            if (losuj.Next(1, 101) > szansaUniku)
+            {
+                int otrzymaneObrazenia = ObliczObrazenia(wrog.Atak, gracz.defensywa);
+                int zablokowane = wrog.Atak - otrzymaneObrazenia;
+
+                gracz.HP -= otrzymaneObrazenia;
+                int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
+
+                if (zablokowane > 0)
+                    Console.WriteLine($"{wrog.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
+                else
+                    Console.WriteLine($"{wrog.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
+            }
+            else
+            {
+                Console.WriteLine("Uniknąłeś ataku!");
+            }
+        }
+
+        static string Walka(bohater gracz, Przeciwnik wrog, UstawieniaWalki u)
+        {
+            int atakPrzedWalka = gracz.CalkowityAtak;
+            int defensywaPrzedWalka = gracz.defensywa;
+            bool pierwszyAtak = u.LvlPierwszeChybienie > 0 && gracz.level < u.LvlPierwszeChybienie;
+            bool aktywnaSzybkosc = false;
+
+            if (u.LvlBezStrachu > 0 && gracz.level < u.LvlBezStrachu)
+            {
+                Console.WriteLine("Przestraszyłeś się BOSS'a przez co bijesz o 25% słabiej");
+                gracz.CalkowityAtak = (int)(atakPrzedWalka * 0.75);
+            }
+
+            while (gracz.CzyZyje() && wrog.CzyZyje())
+            {
+                int szansaUniku = aktywnaSzybkosc ? u.UnikZMikstura : u.UnikBazowy;
+
+                Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa} | Unik: {szansaUniku}%");
+                Console.WriteLine($"{wrog.Nazwa} HP: {Math.Max(0, wrog.HP)}");
+                Console.WriteLine("Wybierz akcję:");
+                Console.WriteLine("1. Atakuj mieczem");
+                Console.WriteLine("2. Uciekaj");
+                Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
+                Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
+                Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
+                Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
+                Console.WriteLine("7. Statystyki");
+                if (u.MoznaZapisac) Console.WriteLine("8. Zapisz i wyjdź z gry");
+
+                string wybor = Console.ReadLine()?.Trim();
+
+                if (wybor == "1")
+                {
+                    if (pierwszyAtak)
+                    {
+                        Console.WriteLine("Pudłujesz całkowicie pierwsze uderzenie");
+                        pierwszyAtak = false;
+                    }
+                    else
+                    {
+                        int zadaneObrazenia = ObliczAtakGracza(gracz, out bool czyKrytyk);
+                        if (u.MagOslabiony && gracz.klasa == "Mag")
+                        {
+                            zadaneObrazenia = Math.Max(1, zadaneObrazenia / 2);
+                        }
+
+                        wrog.HP -= zadaneObrazenia;
+
+                        if (czyKrytyk)
+                        {
+                            Console.ForegroundColor = ConsoleColor.Yellow;
+                            Console.Write("KRYTYK! (1.5x) ");
+                            Console.ResetColor();
+                        }
+                        Console.WriteLine($"{u.OpisAtaku} {wrog.Nazwa} obrywa za {zadaneObrazenia} obr. (Zostało mu {Math.Max(0, wrog.HP)} HP)");
+                    }
+
+                    if (wrog.CzyZyje())
+                    {
+                        AtakPrzeciwnika(gracz, wrog, szansaUniku);
+                    }
+                }
+                else if (wybor == "2")
+                {
+                    Console.WriteLine(u.OpisUcieczki);
+                    gracz.CalkowityAtak = atakPrzedWalka;
+                    gracz.defensywa = defensywaPrzedWalka;
+                    return "ucieczka";
+                }
+                else if (wybor == "3")
+                {
+                    if (gracz.mikstury.Sila > 0)
+                    {
+                        gracz.mikstury.Sila--;
+                        gracz.CalkowityAtak += (int)(gracz.CalkowityAtak * 0.25);
+                        Console.WriteLine($"Czujesz się jakbyś był silniejszy. Twój atak wzrósł do {gracz.CalkowityAtak}!");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Brak mikstur siły!");
+                    }
+                }
+                else if (wybor == "4")
+                {
+                    if (gracz.mikstury.Leczenie > 0)
+                    {
+                        gracz.mikstury.Leczenie--;
+                        gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
+
+                        Console.Write("Pijesz miksturę, która daje ci ");
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        Console.Write("+30 HP! ");
+                        Console.ResetColor();
+                        Console.WriteLine($"Twoje HP: {gracz.HP}/{gracz.BazoweMaxHP}");
+                    }
+                    else if (u.KaraZaPustaMiksture)
+                    {
+                        gracz.HP -= 5;
+                        Console.WriteLine($"Skończyły ci się mikstury! Będąc zajęty szukaniem, {wrog.Nazwa} cię atakuje za 5 HP. Twoje HP: {Math.Max(0, gracz.HP)}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Brak mikstur leczenia!");
+                    }
+                }
+                else if (wybor == "5")
+                {
+                    if (gracz.mikstury.Defensywa > 0)
+                    {
+                        gracz.mikstury.Defensywa--;
+                        int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
+                        gracz.defensywa += bonusDef;
+                        double aktualnaRedukcja = PobierzRedukcjeObrony(gracz.defensywa) * 100.0;
+
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Brak mikstur defensywy!");
+                    }
+                }
+                else if (wybor == "6")
+                {
+                    if (aktywnaSzybkosc)
+                    {
+                        Console.WriteLine("Mikstura szybkości już na Ciebie działa!");
+                    }
+                    else if (gracz.mikstury.Szybkosc > 0)
+                    {
+                        gracz.mikstury.Szybkosc--;
+                        aktywnaSzybkosc = true;
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"Wypijasz miksturę szybkości! Twoja szansa na unik wzrosła do {u.UnikZMikstura}% na czas tej walki!");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Brak mikstur szybkości!");
+                    }
+                }
+                else if (wybor == "7")
+                {
+                    PokazStatystyki(gracz);
+                }
+                else if (wybor == "8" && u.MoznaZapisac)
+                {
+                    gracz.CalkowityAtak = atakPrzedWalka;
+                    gracz.defensywa = defensywaPrzedWalka;
+                    ZapisGry.Zapisz(gracz);
+                    Console.WriteLine("\nKoniec gry, Dziękujemy za granie!");
+                    Environment.Exit(0);
+                }
+                else
+                {
+                    Console.WriteLine("To nie jest możliwe.");
+                }
+            }
+
+            gracz.CalkowityAtak = atakPrzedWalka;
+            gracz.defensywa = defensywaPrzedWalka;
+
+            return gracz.CzyZyje() ? "wygrana" : "przegrana";
+        }
+
+        static void PokazNaglowekWalki(string tekst, string kolor)
+        {
+            Console.WriteLine("=====================================================================");
+            Kolory("\n" + tekst, kolor);
+            Console.WriteLine("=====================================================================");
+        }
+
+        static void NagrodaZaWalke(bohater gracz, int xp, int zloto)
+        {
+            gracz.xp += xp;
+            gracz.zloto += zloto;
+        }
+
         // =====================================================================
         //                           SPAWNER GHOULI
         // =====================================================================
+        static Przeciwnik LosujGhoula()
+        {
+            switch (losuj.Next(1, 4))
+            {
+                case 1:
+                    return new Przeciwnik { Nazwa = "Słaby ghoul", Level = 1, HP = 30, Atak = 3, NagrodaXP = 15, NagrodaZloto = 2, Kolor = "bialy" };
+                case 2:
+                    return new Przeciwnik { Nazwa = "Ghoul", Level = 2, HP = 50, Atak = 5, NagrodaXP = 25, NagrodaZloto = 4, Kolor = "zielony" };
+                default:
+                    return new Przeciwnik { Nazwa = "Silny Ghoul", Level = 3, HP = 75, Atak = 8, NagrodaXP = 40, NagrodaZloto = 8, Kolor = "czerwony" };
+            }
+        }
+
         static void spawnerGhouli(bohater gracz)
         {
             if (gracz.level < 5)
@@ -1013,201 +1353,24 @@ namespace Gra_RPG
                 Console.WriteLine("\nWchodzisz na teren opanowany przez Ghoule.");
             }
 
+            var ustawienia = new UstawieniaWalki
+            {
+                UnikBazowy = 50,
+                UnikZMikstura = 75,
+                MagOslabiony = true,
+                KaraZaPustaMiksture = true,
+                MoznaZapisac = true
+            };
+
             bool chec = true;
             while (gracz.CzyZyje() && chec)
             {
-                int typGhoula = losuj.Next(1, 4);
-                Przeciwnik ghoul = new Przeciwnik();
+                Przeciwnik ghoul = LosujGhoula();
+                PokazNaglowekWalki($"Za ścianą nagle wyłania się: {ghoul.Nazwa} (LVL: {ghoul.Level}, HP: {ghoul.HP})", ghoul.Kolor);
 
-                if (typGhoula == 1)
-                {
-                    ghoul.Nazwa = "Słaby ghoul";
-                    ghoul.Level = 1;
-                    ghoul.HP = 30;
-                    ghoul.Atak = 3;
-                    ghoul.NagrodaXP = 15;
-                    ghoul.NagrodaZloto = 2;
-                    ghoul.Kolor = "bialy";
-                }
-                else if (typGhoula == 2)
-                {
-                    ghoul.Nazwa = "Ghoul";
-                    ghoul.Level = 2;
-                    ghoul.HP = 50;
-                    ghoul.Atak = 5;
-                    ghoul.NagrodaXP = 25;
-                    ghoul.NagrodaZloto = 4;
-                    ghoul.Kolor = "zielony";
-                }
-                else
-                {
-                    ghoul.Nazwa = "Silny Ghoul";
-                    ghoul.Level = 3;
-                    ghoul.HP = 75;
-                    ghoul.Atak = 8;
-                    ghoul.NagrodaXP = 40;
-                    ghoul.NagrodaZloto = 8;
-                    ghoul.Kolor = "czerwony";
-                }
+                string wynik = Walka(gracz, ghoul, ustawienia);
 
-                Console.WriteLine("=====================================================================");
-                Kolory($"\nZa ściany nagle wyłania się: {ghoul.Nazwa} (LVL: {ghoul.Level}, HP: {ghoul.HP})", ghoul.Kolor);
-                Console.WriteLine("=====================================================================");
-
-                int atakPrzedWalka = gracz.CalkowityAtak;
-                int defensywaPrzedWalka = gracz.defensywa;
-                int szansaUniku = 50;
-                bool uciekl = false;
-
-                while (gracz.CzyZyje() && ghoul.CzyZyje())
-                {
-                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa} | Unik: {szansaUniku}%");
-                    Console.WriteLine("Wybierz akcję:");
-                    Console.WriteLine("1. Atakuj mieczem");
-                    Console.WriteLine("2. Uciekaj");
-                    Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
-                    Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                    Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
-                    Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
-                    Console.WriteLine("7. Statystyki");
-                    Console.WriteLine("8. Zapisz i wyjdź z gry");
-
-                    string wybor = Console.ReadLine();
-
-                    if (wybor == "1")
-                    {
-                        int zadaneObrazenia = ObliczAtakGracza(gracz, out bool czyKrytyk);
-                        if (gracz.klasa == "Mag")
-                        {
-                            zadaneObrazenia = Math.Max(1, zadaneObrazenia / 2);
-                        }
-
-                        ghoul.HP -= zadaneObrazenia;
-                        int wyswietlaneHPGhoula = Math.Max(0, ghoul.HP);
-
-                        if (czyKrytyk)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Yellow;
-                            Console.Write("KRYTYK! (1.5x) ");
-                            Console.ResetColor();
-                        }
-                        Console.WriteLine($"Atakujesz! {ghoul.Nazwa} obrywa za {zadaneObrazenia} obr. (Zostało mu {wyswietlaneHPGhoula} HP)");
-
-                        if (ghoul.CzyZyje())
-                        {
-                            if (losuj.Next(1, 101) > szansaUniku)
-                            {
-                                int otrzymaneObrazenia = ObliczObrazenia(ghoul.Atak, gracz.defensywa);
-                                int zablokowane = ghoul.Atak - otrzymaneObrazenia;
-
-                                gracz.HP -= otrzymaneObrazenia;
-                                int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-
-                                if (zablokowane > 0)
-                                    Console.WriteLine($"{ghoul.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
-                                else
-                                    Console.WriteLine($"{ghoul.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
-                            }
-                            else
-                            {
-                                Console.WriteLine("Uniknąłeś ataku!");
-                            }
-                        }
-                    }
-                    else if (wybor == "2")
-                    {
-                        Console.WriteLine("Uciekasz w popłochu!");
-                        uciekl = true;
-                        break;
-                    }
-                    else if (wybor == "3")
-                    {
-                        if (gracz.mikstury.Sila > 0)
-                        {
-                            gracz.mikstury.Sila--;
-                            gracz.CalkowityAtak += (int)(gracz.CalkowityAtak * 0.25);
-                            Console.WriteLine($"Czujesz się jakby silniej. Twój atak wzrósł do {gracz.CalkowityAtak}!");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur siły!");
-                        }
-                    }
-                    else if (wybor == "4")
-                    {
-                        if (gracz.mikstury.Leczenie > 0)
-                        {
-                            gracz.mikstury.Leczenie--;
-                            gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
-
-                            Console.Write("Pijesz potkę, która daje ci ");
-                            Console.ForegroundColor = ConsoleColor.Green;
-                            Console.Write("+30 HP! ");
-                            Console.ResetColor();
-                            Console.WriteLine($"Twoje HP: {gracz.HP}/{gracz.BazoweMaxHP}");
-                        }
-                        else
-                        {
-                            gracz.HP -= 5;
-                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-                            Console.WriteLine($"Skończyły ci się potki! Będąc zajęty szukaniem, ghoul cię atakuje za 5 HP. Twoje HP: {wyswietlaneHPGracza}");
-                        }
-                    }
-                    else if (wybor == "5")
-                    {
-                        if (gracz.mikstury.Defensywa > 0)
-                        {
-                            gracz.mikstury.Defensywa--;
-                            int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
-                            gracz.defensywa += bonusDef;
-                            double aktualnaRedukcja = PobierzRedukcjeObrony(gracz.defensywa) * 100.0;
-
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
-                            Console.ResetColor();
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur defensywy!");
-                        }
-                    }
-                    else if (wybor == "6")
-                    {
-                        if (gracz.mikstury.Szybkosc > 0)
-                        {
-                            gracz.mikstury.Szybkosc--;
-                            szansaUniku = Math.Min(85, szansaUniku + 25);
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine($"Wypijasz miksturę szybkości! Twoja szansa na unik wzrosła do {szansaUniku}%!");
-                            Console.ResetColor();
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur szybkości!");
-                        }
-                    }
-                    else if (wybor == "7")
-                    {
-                        PokazStatystyki(gracz);
-                    }
-                    else if (wybor == "8")
-                    {
-                        gracz.CalkowityAtak = atakPrzedWalka;
-                        gracz.defensywa = defensywaPrzedWalka;
-                        ZapisGry.Zapisz(gracz);
-                        Console.WriteLine("\nKoniec gry, Dziękujemy za granie!");
-                        Environment.Exit(0);
-                    }
-                    else
-                    {
-                        Console.WriteLine("To nie jest możliwe.");
-                    }
-                }
-
-                gracz.CalkowityAtak = atakPrzedWalka;
-                gracz.defensywa = defensywaPrzedWalka;
-
-                if (!gracz.CzyZyje())
+                if (wynik == "przegrana")
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine("\nUmarłeś...");
@@ -1215,11 +1378,11 @@ namespace Gra_RPG
                     Console.WriteLine("Może następnym razem się uda.");
                     return;
                 }
-                else if (!ghoul.CzyZyje())
+
+                if (wynik == "wygrana")
                 {
                     Console.WriteLine("\n========================================");
-                    gracz.xp += ghoul.NagrodaXP;
-                    gracz.zloto += ghoul.NagrodaZloto;
+                    NagrodaZaWalke(gracz, ghoul.NagrodaXP, ghoul.NagrodaZloto);
                     gracz.ZabiteDowolneGhoule++;
                     Console.ForegroundColor = ConsoleColor.Yellow;
                     Console.WriteLine($"Pokonałeś Ghoula! Zdobywasz {ghoul.NagrodaXP} XP oraz {ghoul.NagrodaZloto} złota.");
@@ -1246,14 +1409,14 @@ namespace Gra_RPG
                 }
 
                 Console.WriteLine("\nCzy chcesz dalej walczyć?\t1. Tak | 2. Wróć do HUBu");
-                string wybor2 = Console.ReadLine();
+                string wybor2 = Console.ReadLine()?.Trim();
 
                 if (wybor2 == "2")
                 {
                     if (gracz.level < 5)
                     {
                         Console.WriteLine("Niestety, dopóki nie wbijesz lvl 5, nie możemy ci pozwolić wyjść.");
-                        if (gracz.mikstury.Leczenie == 0 && !uciekl)
+                        if (gracz.mikstury.Leczenie == 0 && wynik != "ucieczka")
                         {
                             Console.WriteLine("Widzę, że nie masz mikstur, trzymaj jedną na leczenie!");
                             gracz.mikstury.Leczenie += 1;
@@ -1270,9 +1433,8 @@ namespace Gra_RPG
         }
 
         // =====================================================================
-        //                           WALKA Z BOSSEM
+        //                      BOSSOWIE (BERU, DOWÓDCA, AUTOMAT)
         // =====================================================================
-
         static void WalkaZBossem(bohater gracz)
         {
             Przeciwnik boss = new Przeciwnik
@@ -1290,171 +1452,125 @@ namespace Gra_RPG
             Kolory($"Otwierają się wrota i widzisz BOSS'a : {boss.Nazwa} (LVL: {boss.Level}, HP: {boss.HP})", boss.Kolor);
             Console.WriteLine("========================================");
 
-            int atakPrzedWalka = gracz.CalkowityAtak;
-            int defensywaPrzedWalka = gracz.defensywa;
-            bool pierwszyAtak = true;
-            bool aktywnaSzybkosc = false;
-
-            if (gracz.level < 20)
+            var ustawienia = new UstawieniaWalki
             {
-                Console.WriteLine("Przestraszyłeś się BOSS'a przez co bijesz o 25% słabiej");
-                gracz.CalkowityAtak = (int)(atakPrzedWalka * 0.75);
-            }
+                UnikBazowy = 33,
+                UnikZMikstura = 65,
+                LvlBezStrachu = 20,
+                LvlPierwszeChybienie = 30,
+                OpisAtaku = "Uderzasz BOSS'a!",
+                OpisUcieczki = "Obsrałeś Gacie uciekasz do HUBa"
+            };
 
-            while (gracz.CzyZyje() && boss.CzyZyje())
-            {
-                int wyswietlaneHPBossa = Math.Max(0, boss.HP);
-                Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
-                Console.WriteLine($"{boss.Nazwa} HP: {wyswietlaneHPBossa}");
-                Console.WriteLine("Wybierz akcję:");
-                Console.WriteLine("1. Atakuj mieczem");
-                Console.WriteLine("2. Uciekaj do HUBu");
-                Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
-                Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
-                Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
-                Console.WriteLine("7. Statystyki");
+            string wynik = Walka(gracz, boss, ustawienia);
 
-                string wybor = Console.ReadLine();
-                if (wybor == "1")
-                {
-                    if (gracz.level < 30 && pierwszyAtak)
-                    {
-                        Console.WriteLine("Pudłujesz całkowicie pierwsze uderzenie");
-                        pierwszyAtak = false;
-                    }
-                    else
-                    {
-                        int zadaneObrazenia = ObliczAtakGracza(gracz, out bool czyKrytyk);
-                        boss.HP -= zadaneObrazenia;
-                        wyswietlaneHPBossa = Math.Max(0, boss.HP);
-
-                        if (czyKrytyk)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Yellow;
-                            Console.Write("KRYTYK! (1.5x) ");
-                            Console.ResetColor();
-                        }
-                        Console.WriteLine($"Uderzasz BOSS'a {boss.Nazwa} za {zadaneObrazenia} obr! Zostało mu {wyswietlaneHPBossa} HP");
-                    }
-
-                    if (boss.CzyZyje())
-                    {
-                        int szansaNaUnik = aktywnaSzybkosc ? 65 : 33;
-                        if (losuj.Next(1, 101) > szansaNaUnik)
-                        {
-                            int otrzymaneObrazenia = ObliczObrazenia(boss.Atak, gracz.defensywa);
-                            int zablokowane = boss.Atak - otrzymaneObrazenia;
-
-                            gracz.HP -= otrzymaneObrazenia;
-                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-
-                            if (zablokowane > 0)
-                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
-                            else
-                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Uniknąłeś ciosu BOSS'a!");
-                        }
-                    }
-                }
-                else if (wybor == "2")
-                {
-                    Console.WriteLine("Obsrałeś Gacie uciekasz do HUBa");
-                    gracz.CalkowityAtak = atakPrzedWalka;
-                    gracz.defensywa = defensywaPrzedWalka;
-                    return;
-                }
-                else if (wybor == "3")
-                {
-                    if (gracz.mikstury.Sila > 0)
-                    {
-                        gracz.mikstury.Sila--;
-                        gracz.CalkowityAtak += (int)(gracz.CalkowityAtak * 0.25);
-                        Console.WriteLine($"Czujesz się jakby silniej. Twój atak wzrósł do {gracz.CalkowityAtak}!");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur siły!");
-                    }
-                }
-                else if (wybor == "4")
-                {
-                    if (gracz.mikstury.Leczenie > 0)
-                    {
-                        gracz.mikstury.Leczenie--;
-                        gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
-
-                        Console.Write("Pijesz potkę, która daje ci ");
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.Write("+30 HP! ");
-                        Console.ResetColor();
-                        Console.WriteLine($"Twoje HP: {gracz.HP}/{gracz.BazoweMaxHP}");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur leczenia!");
-                    }
-                }
-                else if (wybor == "5")
-                {
-                    if (gracz.mikstury.Defensywa > 0)
-                    {
-                        gracz.mikstury.Defensywa--;
-                        int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
-                        gracz.defensywa += bonusDef;
-                        double aktualnaRedukcja = PobierzRedukcjeObrony(gracz.defensywa) * 100.0;
-
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
-                        Console.ResetColor();
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur defensywy!");
-                    }
-                }
-                else if (wybor == "6")
-                {
-                    if (gracz.mikstury.Szybkosc > 0)
-                    {
-                        gracz.mikstury.Szybkosc--;
-                        aktywnaSzybkosc = true;
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine("Wypijasz miksturę szybkości! Twoja szansa na unik wzrosła do 65% na czas tej walki!");
-                        Console.ResetColor();
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur szybkości!");
-                    }
-                }
-                else if (wybor == "7")
-                {
-                    PokazStatystyki(gracz);
-                }
-                else
-                {
-                    Console.WriteLine("To nie jest możliwe.");
-                }
-            }
-
-            gracz.CalkowityAtak = atakPrzedWalka;
-            gracz.defensywa = defensywaPrzedWalka;
-
-            if (!gracz.CzyZyje())
+            if (wynik == "przegrana")
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"\nUmarłeś w walce z {boss.Nazwa}...");
                 Console.ResetColor();
             }
-            else if (!boss.CzyZyje())
+            else if (wynik == "wygrana")
             {
                 Console.WriteLine("\n========================================");
-                gracz.xp += boss.NagrodaXP;
-                gracz.zloto += boss.NagrodaZloto;
+                NagrodaZaWalke(gracz, boss.NagrodaXP, boss.NagrodaZloto);
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"Pokonałeś BOSS'a {boss.Nazwa}! Zdobywasz {boss.NagrodaXP} XP oraz {boss.NagrodaZloto} złota.");
+                Console.ResetColor();
+                SprawdzAwans(gracz);
+                ZapisGry.Zapisz(gracz);
+                Console.WriteLine("========================================");
+            }
+        }
+
+        static void DowodcaRycerzy(bohater gracz)
+        {
+            Przeciwnik boss = new Przeciwnik
+            {
+                Nazwa = "DOWODCA",
+                Level = 40,
+                HP = 5000,
+                Atak = 100,
+                NagrodaXP = 500,
+                NagrodaZloto = 250,
+                Kolor = "czerwony"
+            };
+
+            Console.WriteLine("\n========================================");
+            Kolory($"I nagle ziemia zaczyna wchłaniać rycerzy i wyłania się : {boss.Nazwa} (LVL: {boss.Level}, HP: {boss.HP})", boss.Kolor);
+            Console.WriteLine("========================================");
+
+            var ustawienia = new UstawieniaWalki
+            {
+                UnikBazowy = 33,
+                UnikZMikstura = 65,
+                LvlBezStrachu = 70,
+                LvlPierwszeChybienie = 80,
+                OpisAtaku = "Uderzasz BOSS'a!",
+                OpisUcieczki = "Obsrałeś Gacie uciekasz do HUBa"
+            };
+
+            string wynik = Walka(gracz, boss, ustawienia);
+
+            if (wynik == "przegrana")
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"\nUmarłeś w walce z {boss.Nazwa}...");
+                Console.ResetColor();
+            }
+            else if (wynik == "wygrana")
+            {
+                Console.WriteLine("\n========================================");
+                NagrodaZaWalke(gracz, boss.NagrodaXP, boss.NagrodaZloto);
+                gracz.PokonanyDowodcaRycerzy = true;
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"Pokonałeś BOSS'a {boss.Nazwa}! Zdobywasz {boss.NagrodaXP} XP oraz {boss.NagrodaZloto} złota.");
+                Console.ResetColor();
+                SprawdzAwans(gracz);
+                ZapisGry.Zapisz(gracz);
+                Console.WriteLine("========================================");
+            }
+        }
+
+        static void OgromnyAutomat(bohater gracz)
+        {
+            Przeciwnik boss = new Przeciwnik
+            {
+                Nazwa = "OGROMNY AUTOMAT",
+                Level = 90,
+                HP = 20000,
+                Atak = 350,
+                NagrodaXP = 600,
+                NagrodaZloto = 400,
+                Kolor = "czerwony"
+            };
+
+            Console.WriteLine("\n========================================");
+            Kolory($"Neony gasną, bębny zaczynają wirować i z cienia wyłania się BOSS KASYNA : {boss.Nazwa} (LVL: {boss.Level}, HP: {boss.HP})", boss.Kolor);
+            Console.WriteLine("========================================");
+
+            var ustawienia = new UstawieniaWalki
+            {
+                UnikBazowy = 33,
+                UnikZMikstura = 65,
+                LvlBezStrachu = 95,
+                OpisAtaku = "Uderzasz BOSS'a!",
+                OpisUcieczki = "Wiejesz z kasyna, zanim automat wypluje Cię razem z żetonami!"
+            };
+
+            string wynik = Walka(gracz, boss, ustawienia);
+
+            if (wynik == "przegrana")
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"\nUmarłeś w walce z {boss.Nazwa}...");
+                Console.ResetColor();
+            }
+            else if (wynik == "wygrana")
+            {
+                Console.WriteLine("\n========================================");
+                NagrodaZaWalke(gracz, boss.NagrodaXP, boss.NagrodaZloto);
+                gracz.ZabityBossKasyna = true;
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine($"Pokonałeś BOSS'a {boss.Nazwa}! Zdobywasz {boss.NagrodaXP} XP oraz {boss.NagrodaZloto} złota.");
                 Console.ResetColor();
@@ -1480,195 +1596,37 @@ namespace Gra_RPG
                 Console.WriteLine("\nWchodzisz na teren opanowany przez martwych Rycerzy.");
             }
 
+            var ustawienia = new UstawieniaWalki
+            {
+                UnikBazowy = 50,
+                UnikZMikstura = 75,
+                KaraZaPustaMiksture = true,
+                MoznaZapisac = true,
+                OpisAtaku = "Machasz mieczem!"
+            };
+
             bool chec = true;
             while (gracz.CzyZyje() && chec)
             {
-                int typRycerza = losuj.Next(1, 4);
-                Przeciwnik Rycerz = new Przeciwnik();
-
-                if (typRycerza == 1)
+                Przeciwnik rycerz;
+                switch (losuj.Next(1, 4))
                 {
-                    Rycerz.Nazwa = "Upadły rycerz";
-                    Rycerz.Level = 15;
-                    Rycerz.HP = 300;
-                    Rycerz.Atak = 40;
-                    Rycerz.NagrodaXP = 75;
-                    Rycerz.NagrodaZloto = 15;
-                    Rycerz.Kolor = "bialy";
-                }
-                else if (typRycerza == 2)
-                {
-                    Rycerz.Nazwa = "Rycerz Przysięgi";
-                    Rycerz.Level = 20;
-                    Rycerz.HP = 450;
-                    Rycerz.Atak = 60;
-                    Rycerz.NagrodaXP = 100;
-                    Rycerz.NagrodaZloto = 25;
-                    Rycerz.Kolor = "zielony";
-                }
-                else
-                {
-                    Rycerz.Nazwa = "Paladyn";
-                    Rycerz.Level = 25;
-                    Rycerz.HP = 750;
-                    Rycerz.Atak = 75;
-                    Rycerz.NagrodaXP = 150;
-                    Rycerz.NagrodaZloto = 40;
-                    Rycerz.Kolor = "czerwony";
-                }
-
-                Console.WriteLine("=====================================================================");
-                Kolory($"\nNagle z gleby wygrzebuje się: {Rycerz.Nazwa} (LVL: {Rycerz.Level}, HP: {Rycerz.HP})", Rycerz.Kolor);
-                Console.WriteLine("=====================================================================");
-
-                int atakPrzedWalka = gracz.CalkowityAtak;
-                int defensywaPrzedWalka = gracz.defensywa;
-                bool aktywnaSzybkosc = false;
-
-                while (gracz.CzyZyje() && Rycerz.CzyZyje())
-                {
-                    Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
-                    Console.WriteLine("Wybierz akcję:");
-                    Console.WriteLine("1. Atakuj mieczem");
-                    Console.WriteLine("2. Uciekaj");
-                    Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
-                    Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                    Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
-                    Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
-                    Console.WriteLine("7. Statystyki");
-                    Console.WriteLine("8. Zapisz i wyjdź z gry");
-
-                    string wybor = Console.ReadLine();
-
-                    if (wybor == "1")
-                    {
-                        int zadaneObrazenia = ObliczAtakGracza(gracz, out bool czyKrytyk);
-                        Rycerz.HP -= zadaneObrazenia;
-                        int wyswietlaneHPRycerza = Math.Max(0, Rycerz.HP);
-
-                        if (czyKrytyk)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Yellow;
-                            Console.Write("KRYTYK! (1.5x) ");
-                            Console.ResetColor();
-                        }
-                        Console.WriteLine($"Machasz mieczem! {Rycerz.Nazwa} obrywa za {zadaneObrazenia} obr. (Zostało mu {wyswietlaneHPRycerza} HP)");
-
-                        if (Rycerz.CzyZyje())
-                        {
-                            int szansaNaUnik = aktywnaSzybkosc ? 75 : 50;
-                            if (losuj.Next(1, 101) > szansaNaUnik)
-                            {
-                                int otrzymaneObrazenia = ObliczObrazenia(Rycerz.Atak, gracz.defensywa);
-                                int zablokowane = Rycerz.Atak - otrzymaneObrazenia;
-
-                                gracz.HP -= otrzymaneObrazenia;
-                                int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-
-                                if (zablokowane > 0)
-                                    Console.WriteLine($"{Rycerz.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
-                                else
-                                    Console.WriteLine($"{Rycerz.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
-                            }
-                            else
-                            {
-                                Console.WriteLine("Uniknąłeś ataku!");
-                            }
-                        }
-                    }
-                    else if (wybor == "2")
-                    {
-                        Console.WriteLine("Uciekasz w popłochu!");
+                    case 1:
+                        rycerz = new Przeciwnik { Nazwa = "Upadły rycerz", Level = 15, HP = 300, Atak = 40, NagrodaXP = 75, NagrodaZloto = 15, Kolor = "bialy" };
                         break;
-                    }
-                    else if (wybor == "3")
-                    {
-                        if (gracz.mikstury.Sila > 0)
-                        {
-                            gracz.mikstury.Sila--;
-                            gracz.CalkowityAtak += (int)(gracz.CalkowityAtak * 0.25);
-                            Console.WriteLine($"Czujesz się jakby silniej. Twój atak wzrósł do {gracz.CalkowityAtak}!");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur siły!");
-                        }
-                    }
-                    else if (wybor == "4")
-                    {
-                        if (gracz.mikstury.Leczenie > 0)
-                        {
-                            gracz.mikstury.Leczenie--;
-                            gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
-
-                            Console.Write("Pijesz potkę, która daje ci ");
-                            Console.ForegroundColor = ConsoleColor.Green;
-                            Console.Write("+30 HP! ");
-                            Console.ResetColor();
-                            Console.WriteLine($"Twoje HP: {gracz.HP}/{gracz.BazoweMaxHP}");
-                        }
-                        else
-                        {
-                            gracz.HP -= 5;
-                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-                            Console.WriteLine($"Skończyły ci się potki! Będąc zajęty szukaniem, rycerz cię atakuje za 5 HP. Twoje HP: {wyswietlaneHPGracza}");
-                        }
-                    }
-                    else if (wybor == "5")
-                    {
-                        if (gracz.mikstury.Defensywa > 0)
-                        {
-                            gracz.mikstury.Defensywa--;
-                            int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
-                            gracz.defensywa += bonusDef;
-                            double aktualnaRedukcja = PobierzRedukcjeObrony(gracz.defensywa) * 100.0;
-
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
-                            Console.ResetColor();
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur defensywy!");
-                        }
-                    }
-                    else if (wybor == "6")
-                    {
-                        if (gracz.mikstury.Szybkosc > 0)
-                        {
-                            gracz.mikstury.Szybkosc--;
-                            aktywnaSzybkosc = true;
-                            Console.ForegroundColor = ConsoleColor.Cyan;
-                            Console.WriteLine("Wypijasz miksturę szybkości! Twoja szansa na unik wzrosła do 75% na czas tej walki!");
-                            Console.ResetColor();
-                        }
-                        else
-                        {
-                            Console.WriteLine("Brak mikstur szybkości!");
-                        }
-                    }
-                    else if (wybor == "7")
-                    {
-                        PokazStatystyki(gracz);
-                    }
-                    else if (wybor == "8")
-                    {
-                        gracz.CalkowityAtak = atakPrzedWalka;
-                        gracz.defensywa = defensywaPrzedWalka;
-                        ZapisGry.Zapisz(gracz);
-                        Console.WriteLine("\nKoniec gry, Dziękujemy za granie!");
-                        Environment.Exit(0);
-                    }
-                    else
-                    {
-                        Console.WriteLine("To nie jest możliwe.");
-                    }
+                    case 2:
+                        rycerz = new Przeciwnik { Nazwa = "Rycerz Przysięgi", Level = 20, HP = 450, Atak = 60, NagrodaXP = 100, NagrodaZloto = 25, Kolor = "zielony" };
+                        break;
+                    default:
+                        rycerz = new Przeciwnik { Nazwa = "Paladyn", Level = 25, HP = 750, Atak = 75, NagrodaXP = 150, NagrodaZloto = 40, Kolor = "czerwony" };
+                        break;
                 }
 
-                gracz.CalkowityAtak = atakPrzedWalka;
-                gracz.defensywa = defensywaPrzedWalka;
+                PokazNaglowekWalki($"Nagle z gleby wygrzebuje się: {rycerz.Nazwa} (LVL: {rycerz.Level}, HP: {rycerz.HP})", rycerz.Kolor);
 
-                if (!gracz.CzyZyje())
+                string wynik = Walka(gracz, rycerz, ustawienia);
+
+                if (wynik == "przegrana")
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
                     Console.WriteLine("\nUmarłeś...");
@@ -1676,19 +1634,19 @@ namespace Gra_RPG
                     Console.WriteLine("Może następnym razem się uda.");
                     return;
                 }
-                else if (!Rycerz.CzyZyje())
+
+                if (wynik == "wygrana")
                 {
                     Console.WriteLine("\n========================================");
-                    gracz.xp += Rycerz.NagrodaXP;
-                    gracz.zloto += Rycerz.NagrodaZloto;
+                    NagrodaZaWalke(gracz, rycerz.NagrodaXP, rycerz.NagrodaZloto);
                     gracz.ZabiteDowolneRycerze++;
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine($"Pokonałeś Rycerza! Zdobywasz {Rycerz.NagrodaXP} XP oraz {Rycerz.NagrodaZloto} złota.");
+                    Console.WriteLine($"Pokonałeś Rycerza! Zdobywasz {rycerz.NagrodaXP} XP oraz {rycerz.NagrodaZloto} złota.");
                     Console.ResetColor();
 
-                    if (Rycerz.Nazwa == "Upadły rycerz") gracz.ZabiciUpadliRycerze++;
-                    else if (Rycerz.Nazwa == "Rycerz Przysięgi") gracz.ZabiciRycerzePrzysiegi++;
-                    else if (Rycerz.Nazwa == "Paladyn") gracz.ZabiciPaladyni++;
+                    if (rycerz.Nazwa == "Upadły rycerz") gracz.ZabiciUpadliRycerze++;
+                    else if (rycerz.Nazwa == "Rycerz Przysięgi") gracz.ZabiciRycerzePrzysiegi++;
+                    else if (rycerz.Nazwa == "Paladyn") gracz.ZabiciPaladyni++;
 
                     if (gracz.AktywnyQuestWiedzmy == 1)
                         Console.WriteLine($"Postęp zadania (1/4): {gracz.ZabiciUpadliRycerze}/5 Upadłych rycerzy.");
@@ -1705,9 +1663,7 @@ namespace Gra_RPG
                 }
 
                 Console.WriteLine("\nCzy chcesz dalej walczyć?\t1. Tak | 2. Wróć do HUBu");
-                string wybor2 = Console.ReadLine();
-
-                if (wybor2 == "2")
+                if (Console.ReadLine()?.Trim() == "2")
                 {
                     Console.WriteLine("Opuszczasz teren opanowany przez martwych rycerzy i wracasz do HUBu.");
                     chec = false;
@@ -1716,208 +1672,78 @@ namespace Gra_RPG
         }
 
         // =====================================================================
-        //                        BOSS - DOWÓDCA RYCERZY
+        //                    SPAWNER ZOMBIE (KASYNO Z ZOMBIE)
         // =====================================================================
-        static void DowodcaRycerzy(bohater gracz)
+        static void SpawnerZombie(bohater gracz)
         {
-            Przeciwnik boss = new Przeciwnik
+            Console.WriteLine("\nWchodzisz do Kasyna z Zombie. Neony migają, a między automatami snują się trupy...");
+
+            var ustawienia = new UstawieniaWalki
             {
-                Nazwa = "DOWODCA",
-                Level = 40,
-                HP = 5000,
-                Atak = 100,
-                NagrodaXP = 500,
-                NagrodaZloto = 250,
-                Kolor = "czerwony"
+                UnikBazowy = 50,
+                UnikZMikstura = 75,
+                KaraZaPustaMiksture = true,
+                MoznaZapisac = true,
+                OpisAtaku = "Walisz z całej siły!"
             };
 
-            Console.WriteLine("\n========================================");
-            Kolory($"I nagle ziemia zaczyna wchłaniać rycerzy i wyłania się : {boss.Nazwa} (LVL: {boss.Level}, HP: {boss.HP})", boss.Kolor);
-            Console.WriteLine("========================================");
-
-            int atakPrzedWalka = gracz.CalkowityAtak;
-            int defensywaPrzedWalka = gracz.defensywa;
-            bool pierwszyAtak = true;
-            bool aktywnaSzybkosc = false;
-
-            if (gracz.level < 70)
+            bool chec = true;
+            while (gracz.CzyZyje() && chec)
             {
-                Console.WriteLine("Przestraszyłeś się BOSS'a przez co bijesz o 25% słabiej");
-                gracz.CalkowityAtak = (int)(atakPrzedWalka * 0.75);
-            }
-
-            while (gracz.CzyZyje() && boss.CzyZyje())
-            {
-                int wyswietlaneHPBossa = Math.Max(0, boss.HP);
-                Console.WriteLine($"\nTwoje HP: {gracz.HP} / {gracz.BazoweMaxHP} | Atak: {gracz.CalkowityAtak} | Def: {gracz.defensywa}");
-                Console.WriteLine($"{boss.Nazwa} HP: {wyswietlaneHPBossa}");
-                Console.WriteLine("Wybierz akcję:");
-                Console.WriteLine("1. Atakuj mieczem");
-                Console.WriteLine("2. Uciekaj do HUBu");
-                Console.WriteLine($"3. Wypij miksturę siły [Posiadasz: {gracz.mikstury.Sila}]");
-                Console.WriteLine($"4. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                Console.WriteLine($"5. Wypij miksturę defensywy [Posiadasz: {gracz.mikstury.Defensywa}]");
-                Console.WriteLine($"6. Wypij miksturę szybkości [Posiadasz: {gracz.mikstury.Szybkosc}]");
-                Console.WriteLine("7. Statystyki");
-
-                string wybor = Console.ReadLine();
-                if (wybor == "1")
+                Przeciwnik zombie;
+                switch (losuj.Next(1, 4))
                 {
-                    if (gracz.level < 80 && pierwszyAtak)
-                    {
-                        Console.WriteLine("Pudłujesz całkowicie pierwsze uderzenie");
-                        pierwszyAtak = false;
-                    }
-                    else
-                    {
-                        int zadaneObrazenia = ObliczAtakGracza(gracz, out bool czyKrytyk);
-                        boss.HP -= zadaneObrazenia;
-                        wyswietlaneHPBossa = Math.Max(0, boss.HP);
-
-                        if (czyKrytyk)
-                        {
-                            Console.ForegroundColor = ConsoleColor.Yellow;
-                            Console.Write("KRYTYK! (1.5x) ");
-                            Console.ResetColor();
-                        }
-                        Console.WriteLine($"Uderzasz BOSS'a {boss.Nazwa} za {zadaneObrazenia} obr! Zostało mu {wyswietlaneHPBossa} HP");
-                    }
-
-                    if (boss.CzyZyje())
-                    {
-                        int szansaNaUnik = aktywnaSzybkosc ? 65 : 33;
-                        if (losuj.Next(1, 101) > szansaNaUnik)
-                        {
-                            int otrzymaneObrazenia = ObliczObrazenia(boss.Atak, gracz.defensywa);
-                            int zablokowane = boss.Atak - otrzymaneObrazenia;
-
-                            gracz.HP -= otrzymaneObrazenia;
-                            int wyswietlaneHPGracza = Math.Max(0, gracz.HP);
-
-                            if (zablokowane > 0)
-                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr. (zablokowano {zablokowane} obr.)! Twoje HP: {wyswietlaneHPGracza}");
-                            else
-                                Console.WriteLine($"{boss.Nazwa} kontratakuje za {otrzymaneObrazenia} obr.! Twoje HP: {wyswietlaneHPGracza}");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Uniknąłeś ciosu BOSS'a!");
-                        }
-                    }
+                    case 1:
+                        zombie = new Przeciwnik { Nazwa = "Rezonator", Level = 77, HP = 1500, Atak = 180, NagrodaXP = 120, NagrodaZloto = 30, Kolor = "bialy" };
+                        break;
+                    case 2:
+                        zombie = new Przeciwnik { Nazwa = "Zroślak", Level = 80, HP = 2200, Atak = 240, NagrodaXP = 160, NagrodaZloto = 45, Kolor = "zielony" };
+                        break;
+                    default:
+                        zombie = new Przeciwnik { Nazwa = "Skoczek", Level = 83, HP = 1800, Atak = 300, NagrodaXP = 140, NagrodaZloto = 40, Kolor = "czerwony" };
+                        break;
                 }
-                else if (wybor == "2")
+
+                PokazNaglowekWalki($"Spomiędzy automatów wyłania się: {zombie.Nazwa} (LVL: {zombie.Level}, HP: {zombie.HP})", zombie.Kolor);
+
+                string wynik = Walka(gracz, zombie, ustawienia);
+
+                if (wynik == "przegrana")
                 {
-                    Console.WriteLine("Obsrałeś Gacie uciekasz do HUBa");
-                    gracz.CalkowityAtak = atakPrzedWalka;
-                    gracz.defensywa = defensywaPrzedWalka;
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine("\nUmarłeś...");
+                    Console.ResetColor();
+                    Console.WriteLine("Może następnym razem się uda.");
                     return;
                 }
-                else if (wybor == "3")
-                {
-                    if (gracz.mikstury.Sila > 0)
-                    {
-                        gracz.mikstury.Sila--;
-                        gracz.CalkowityAtak += (int)(gracz.CalkowityAtak * 0.25);
-                        Console.WriteLine($"Czujesz się jakby silniej. Twój atak wzrósł do {gracz.CalkowityAtak}!");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur siły!");
-                    }
-                }
-                else if (wybor == "4")
-                {
-                    if (gracz.mikstury.Leczenie > 0)
-                    {
-                        gracz.mikstury.Leczenie--;
-                        gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
 
-                        Console.Write("Pijesz potkę, która daje ci ");
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.Write("+30 HP! ");
-                        Console.ResetColor();
-                        Console.WriteLine($"Twoje HP: {gracz.HP}/{gracz.BazoweMaxHP}");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur leczenia!");
-                    }
-                }
-                else if (wybor == "5")
+                if (wynik == "wygrana")
                 {
-                    if (gracz.mikstury.Defensywa > 0)
-                    {
-                        gracz.mikstury.Defensywa--;
-                        int bonusDef = Math.Max(200, (int)(gracz.defensywa * 0.25));
-                        gracz.defensywa += bonusDef;
-                        double aktualnaRedukcja = PobierzRedukcjeObrony(gracz.defensywa) * 100.0;
+                    Console.WriteLine("\n========================================");
+                    NagrodaZaWalke(gracz, zombie.NagrodaXP, zombie.NagrodaZloto);
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine($"Pokonałeś Zombie! Zdobywasz {zombie.NagrodaXP} XP oraz {zombie.NagrodaZloto} złota.");
+                    Console.ResetColor();
 
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine($"Wypijasz miksturę defensywy! Twoja obrona wzrosła o +{bonusDef} do {gracz.defensywa} (Redukcja: {aktualnaRedukcja:F1}%)!");
-                        Console.ResetColor();
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur defensywy!");
-                    }
+                    if (zombie.Nazwa == "Rezonator") gracz.ZabiciRezonatorzy++;
+                    else if (zombie.Nazwa == "Zroślak") gracz.ZabiciZroslacy++;
+                    else if (zombie.Nazwa == "Skoczek") gracz.ZabiciSkoczcy++;
+
+                    if (gracz.AktywnyQuestDzordzo > 0 && !gracz.ZakonczonyQuestlineDzordzo)
+                        Console.WriteLine($"Postęp zadania DZORDZO777: Rezonatorzy {gracz.ZabiciRezonatorzy} | Zroślacy {gracz.ZabiciZroslacy} | Skoczki {gracz.ZabiciSkoczcy}");
+
+                    SprawdzAwans(gracz);
+                    ZapisGry.Zapisz(gracz);
+                    Console.WriteLine("========================================");
                 }
-                else if (wybor == "6")
+
+                Console.WriteLine("\nCzy chcesz dalej walczyć?\t1. Tak | 2. Wróć do HUBu");
+                if (Console.ReadLine()?.Trim() == "2")
                 {
-                    if (gracz.mikstury.Szybkosc > 0)
-                    {
-                        gracz.mikstury.Szybkosc--;
-                        aktywnaSzybkosc = true;
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.WriteLine("Wypijasz miksturę szybkości! Twoja szansa na unik wzrosła do 65% na czas tej walki!");
-                        Console.ResetColor();
-                    }
-                    else
-                    {
-                        Console.WriteLine("Brak mikstur szybkości!");
-                    }
-                }
-                else if (wybor == "7")
-                {
-                    PokazStatystyki(gracz);
-                }
-                else
-                {
-                    Console.WriteLine("To nie jest możliwe.");
+                    Console.WriteLine("Opuszczasz Kasyno z Zombie i wracasz do HUBu.");
+                    chec = false;
                 }
             }
-
-            gracz.CalkowityAtak = atakPrzedWalka;
-            gracz.defensywa = defensywaPrzedWalka;
-
-            if (!gracz.CzyZyje())
-            {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"\nUmarłeś w walce z {boss.Nazwa}...");
-                Console.ResetColor();
-            }
-            else if (!boss.CzyZyje())
-            {
-                Console.WriteLine("\n========================================");
-                gracz.xp += boss.NagrodaXP;
-                gracz.zloto += boss.NagrodaZloto;
-                gracz.PokonanyDowodcaRycerzy = true;
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"Pokonałeś BOSS'a {boss.Nazwa}! Zdobywasz {boss.NagrodaXP} XP oraz {boss.NagrodaZloto} złota.");
-                Console.ResetColor();
-                SprawdzAwans(gracz);
-                ZapisGry.Zapisz(gracz);
-                Console.WriteLine("========================================");
-            }
-        }
-
-        static void PiszPowoli(string tekst)
-        {
-            foreach (char znak in tekst)
-            {
-                Console.Write(znak);
-                Thread.Sleep(30);
-            }
-            Console.WriteLine();
         }
 
         // =====================================================================
@@ -1925,108 +1751,126 @@ namespace Gra_RPG
         // =====================================================================
         static void rozmawiajZGriegiem(bohater gracz)
         {
-
             if (gracz.ZakonczonyQuestlineGrega)
             {
-                PiszPowoli("Greg: Nie mam już dla ciebie więcej zadań, bohaterze! Szerokiej drogi na innych wyspach.");
+                PiszPowoli("GREG : Wykonałeś wszystkie moje zadania, nie mam już dla ciebie nic więcej. Powodzenia w lochach!");
                 return;
             }
 
-            if (gracz.AktywnyQuestGrega == 0)
+            switch (gracz.AktywnyQuestGrega)
             {
-                PiszPowoli($"Greg: Witaj, {gracz.nick}! Zapoluj na ghoule w okolicy, a na pewno ci się to opłaci.");
-                PiszPowoli("Greg: Twoim pierwszym zadaniem będzie zabicie 3 słabych ghouli.");
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine("Nagroda: 20 złota i 25 XP");
-                Console.ResetColor();
-                gracz.AktywnyQuestGrega = 1;
-                ResetujLiczniki(gracz);
-                ZapisGry.Zapisz(gracz);
-            }
-            else if (gracz.AktywnyQuestGrega == 1)
-            {
-                if (gracz.ZabiteSlabeGhoule >= 3)
-                {
-                    PiszPowoli($"Greg: Świetna robota, {gracz.nick}! Poradziłeś sobie z tymi bestiami.");
-                    ZakonczQuestGrega(gracz, 20, 25, 2);
+                case 0:
+                    PiszPowoli("GREG : Witaj, młody! Potrzebuję kogoś do przetrzebienia ghouli. Pomożesz mi? | 1. Tak \t2. Nie");
+                    string wybor = Console.ReadLine()?.Trim();
 
-                    PiszPowoli($"Greg: Mam dla ciebie kolejne zadanie {gracz.nick}. Zabij po 1 ghoulu każdego typu.");
-                    Console.WriteLine("Nagroda: 50 złota i 30 XP");
-                }
-                else
-                {
-                    PiszPowoli($"Greg: Wróć, gdy zabijesz 3 słabe ghoule ({gracz.ZabiteSlabeGhoule}/3).");
-                }
-            }
-            else if (gracz.AktywnyQuestGrega == 2)
-            {
-                if (gracz.ZabiteSlabeGhoule >= 1 && gracz.ZabiteGhoule >= 1 && gracz.ZabiteSilneGhoule >= 1)
-                {
-                    PiszPowoli("Greg: Gratulacje za wykonanie 2 mojego zadania! Jeszcze tylko 3 i jesteś wolny, za ukończenie wszystkich dostaniesz dostęp do mapy.");
-                    ZakonczQuestGrega(gracz, 50, 30, 3);
+                    if (wybor == "1")
+                    {
+                        PiszPowoli("GREG : Świetnie! Zacznij od czegoś prostego, te słabe ghoule nie powinny sprawić ci kłopotu.");
+                        PiszPowoli("Zadanie : Zabij 3 Słabe ghoule");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 20 złota i 30 XP");
+                        Console.ResetColor();
 
-                    PiszPowoli("Greg: Zabij 3 silnych ghouli, 2 zwykłych i 1 słabego ghoula.");
-                    Console.WriteLine("Nagroda: 75 złota i 40 XP");
-                }
-                else
-                {
-                    PiszPowoli($"Greg: Brakuje ci jeszcze celów (Słabe: {gracz.ZabiteSlabeGhoule}/1, Zwykłe: {gracz.ZabiteGhoule}/1, Silne: {gracz.ZabiteSilneGhoule}/1).");
-                }
-            }
-            else if (gracz.AktywnyQuestGrega == 3)
-            {
-                if (gracz.ZabiteSlabeGhoule >= 1 && gracz.ZabiteGhoule >= 2 && gracz.ZabiteSilneGhoule >= 3)
-                {
-                    PiszPowoli("Greg: Wykonałeś już 3 zadania ode mnie, jesteś coraz bliżej końca! Czy wiedziałeś, że magowie zadają 2x mniej obrażeń ghoulom?");
-                    ZakonczQuestGrega(gracz, 75, 40, 4);
+                        gracz.AktywnyQuestGrega = 1;
+                        gracz.NumerZadania = 1;
+                        ResetujLiczniki(gracz);
+                        ZapisGry.Zapisz(gracz);
+                    }
+                    else if (wybor == "2")
+                    {
+                        PiszPowoli("GREG : Rozumiem, wróć jak zmienisz zdanie.");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Zły wybór.");
+                    }
+                    break;
 
-                    PiszPowoli("Greg: Zabij 5 silnych ghouli i 5 zwykłych ghouli.");
-                    Console.WriteLine("Nagroda: 100 złota i 50 XP");
-                }
-                else
-                {
-                    PiszPowoli($"Greg: Jeszcze nie skończyłeś (Słabe: {gracz.ZabiteSlabeGhoule}/1, Zwykłe: {gracz.ZabiteGhoule}/2, Silne: {gracz.ZabiteSilneGhoule}/3).");
-                }
-            }
-            else if (gracz.AktywnyQuestGrega == 4)
-            {
-                if (gracz.ZabiteGhoule >= 5 && gracz.ZabiteSilneGhoule >= 5)
-                {
-                    PiszPowoli("Greg: Już powoli zbliżamy się ku końcowi. Co zamierzasz zrobić po ukończeniu moich zadań? Udać się na inne wyspy czy dokończyć tę?");
-                    ZakonczQuestGrega(gracz, 100, 50, 5);
+                case 1:
+                    if (gracz.ZabiteSlabeGhoule >= 3)
+                    {
+                        PiszPowoli("GREG : Dobra robota! Widzę, że masz talent do tej roboty.");
+                        ZakonczQuestGrega(gracz, 20, 30, 2);
 
-                    PiszPowoli("Greg: Ostatnie zadanie: zabij 10 silnych ghouli, 10 zwykłych ghouli i 10 słabych ghouli.");
-                    Console.WriteLine("Nagroda: 3 potki każdego rodzaju oraz Mapa");
-                }
-                else
-                {
-                    PiszPowoli($"Greg: Brakuje ci jeszcze ghouli (Zwykłe: {gracz.ZabiteGhoule}/5, Silne: {gracz.ZabiteSilneGhoule}/5).");
-                }
-            }
-            else if (gracz.AktywnyQuestGrega == 5)
-            {
-                if (gracz.ZabiteSlabeGhoule >= 10 && gracz.ZabiteGhoule >= 10 && gracz.ZabiteSilneGhoule >= 10)
-                {
-                    PiszPowoli($"Greg: Niesamowite, {gracz.nick}! Ukończyłeś wszystkie moje zadania. Oto twoja nagroda i mapa świata!");
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine("Otrzymujesz: +3 mikstury każdego rodzaju oraz dostęp do mapy!");
-                    Console.ResetColor();
-                    gracz.mikstury.Sila += 3;
-                    gracz.mikstury.Szybkosc += 3;
-                    gracz.mikstury.Defensywa += 3;
-                    gracz.mikstury.Leczenie += 3;
-                    gracz.AktywnyQuestGrega = 6;
+                        PiszPowoli("GREG : Teraz sprawdźmy, jak poradzisz sobie z każdym rodzajem ghoula.");
+                        PiszPowoli("Zadanie : Zabij po 1 Słabym, Zwykłym i Silnym ghoulu");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 40 złota i 60 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"GREG : Jeszcze nie skończyłeś! Wróć, gdy ich zabijesz ({gracz.ZabiteSlabeGhoule}/3).");
+                    }
+                    break;
 
+                case 2:
+                    if (gracz.ZabiteSlabeGhoule >= 1 && gracz.ZabiteGhoule >= 1 && gracz.ZabiteSilneGhoule >= 1)
+                    {
+                        PiszPowoli("GREG : Całkiem nieźle! Znasz już wszystkie rodzaje ghouli.");
+                        ZakonczQuestGrega(gracz, 40, 60, 3);
 
-                    gracz.ZakonczonyQuestlineGrega = true;
+                        PiszPowoli("GREG : Ghouli przybywa, trzeba je przerzedzić. Tym razem więcej Silnych!");
+                        PiszPowoli("Zadanie : Zabij 1 Słabego, 2 Zwykłe i 3 Silne ghoule");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 60 złota i 90 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"GREG : Jeszcze nie skończyłeś! (Słabe {gracz.ZabiteSlabeGhoule}/1 | Zwykłe {gracz.ZabiteGhoule}/1 | Silne {gracz.ZabiteSilneGhoule}/1).");
+                    }
+                    break;
 
-                    ResetujLiczniki(gracz);
-                    ZapisGry.Zapisz(gracz);
-                }
-                else
-                {
-                    PiszPowoli($"Greg: To ostatnie zadanie! (Słabe: {gracz.ZabiteSlabeGhoule}/10, Zwykłe: {gracz.ZabiteGhoule}/10, Silne: {gracz.ZabiteSilneGhoule}/10).");
-                }
+                case 3:
+                    if (gracz.ZabiteSlabeGhoule >= 1 && gracz.ZabiteGhoule >= 2 && gracz.ZabiteSilneGhoule >= 3)
+                    {
+                        PiszPowoli("GREG : Świetnie! Wioska jest ci wdzięczna.");
+                        ZakonczQuestGrega(gracz, 60, 90, 4);
+
+                        PiszPowoli("GREG : Słabeusze już nam nie zagrażają. Zajmij się prawdziwym zagrożeniem!");
+                        PiszPowoli("Zadanie : Zabij 5 Zwykłych i 5 Silnych ghouli");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 100 złota i 150 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"GREG : Jeszcze nie skończyłeś! (Słabe {gracz.ZabiteSlabeGhoule}/1 | Zwykłe {gracz.ZabiteGhoule}/2 | Silne {gracz.ZabiteSilneGhoule}/3).");
+                    }
+                    break;
+
+                case 4:
+                    if (gracz.ZabiteGhoule >= 5 && gracz.ZabiteSilneGhoule >= 5)
+                    {
+                        PiszPowoli("GREG : Imponujące! Nie myślałem, że dasz radę.");
+                        ZakonczQuestGrega(gracz, 100, 150, 5);
+
+                        PiszPowoli("GREG : Ostatnie zadanie. Wyczyść teren z ghouli raz na zawsze!");
+                        PiszPowoli("Zadanie : Zabij po 10 ghouli każdego rodzaju");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 200 złota i 300 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"GREG : Jeszcze nie skończyłeś! (Zwykłe {gracz.ZabiteGhoule}/5 | Silne {gracz.ZabiteSilneGhoule}/5).");
+                    }
+                    break;
+
+                case 5:
+                    if (gracz.ZabiteSlabeGhoule >= 10 && gracz.ZabiteGhoule >= 10 && gracz.ZabiteSilneGhoule >= 10)
+                    {
+                        PiszPowoli("GREG : Dokonałeś niemożliwego! Jesteś prawdziwym łowcą ghouli. To było moje ostatnie zadanie dla ciebie, dziękuję!");
+                        ZakonczQuestGrega(gracz, 200, 300, 6);
+                        gracz.ZakonczonyQuestlineGrega = true;
+                        ZapisGry.Zapisz(gracz);
+                    }
+                    else
+                    {
+                        PiszPowoli($"GREG : Jeszcze nie skończyłeś! (Słabe {gracz.ZabiteSlabeGhoule}/10 | Zwykłe {gracz.ZabiteGhoule}/10 | Silne {gracz.ZabiteSilneGhoule}/10).");
+                    }
+                    break;
             }
         }
 
@@ -2039,11 +1883,11 @@ namespace Gra_RPG
             gracz.zloto += zloto;
             gracz.xp += xp;
             gracz.AktywnyQuestGrega = kolejnyQuest;
+            gracz.NumerZadania = kolejnyQuest;
             ResetujLiczniki(gracz);
             SprawdzAwans(gracz);
             ZapisGry.Zapisz(gracz);
         }
-
 
         // =====================================================================
         //                         QUESTLINE WIEDŹMY
@@ -2052,30 +1896,28 @@ namespace Gra_RPG
         {
             if (gracz.level < 15)
             {
-                Console.ForegroundColor = ConsoleColor.Red;
-                PiszPowoli("Nie jesteś wart mego czasu wynocha albo cię zamienię w ghoula.");
-                Console.ResetColor();
+                PiszPowoli("WIEDŹMA : Jesteś jeszcze za słaby, dziecko. Wróć, gdy osiągniesz 15 poziom.");
                 return;
             }
 
-
             if (gracz.ZakonczonyQuestlineWiedzmy)
             {
-                PiszPowoli("Wiedźma: Ukończyłeś wszystkie moje zadania, może na kolejnych wyspach się pojawię i dam ci nowe.");
+                PiszPowoli("WIEDŹMA : Dzięki tobie rycerze przestali mi przeszkadzać. Nie mam już dla ciebie zadań.");
                 return;
             }
 
             switch (gracz.AktywnyQuestWiedzmy)
             {
                 case 0:
-                    PiszPowoli("Witaj śmiertelniku, mam dla ciebie opłacalne zadanie. Czy chcesz się go podjąć? | 1. Tak \t2. Nie");
-                    string wybor = Console.ReadLine();
+                    PiszPowoli("WIEDŹMA : Martwi rycerze zakłócają moje rytuały. Pozbędziesz się ich dla mnie? | 1. Tak \t2. Nie");
+                    string wybor = Console.ReadLine()?.Trim();
 
                     if (wybor == "1")
                     {
-                        PiszPowoli("Wiedźma: Dobrze, twoim zadaniem będzie zabicie 5 Upadłych Rycerzy.");
+                        PiszPowoli("WIEDŹMA : Dobrze, dziecko. Zacznij od tych najsłabszych, Upadłych rycerzy.");
+                        PiszPowoli("Zadanie : Zabij 5 Upadłych rycerzy");
                         Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine("Nagroda: 50 złota i 50 XP");
+                        Console.WriteLine("Nagroda: 60 złota i 100 XP");
                         Console.ResetColor();
 
                         gracz.AktywnyQuestWiedzmy = 1;
@@ -2084,7 +1926,7 @@ namespace Gra_RPG
                     }
                     else if (wybor == "2")
                     {
-                        PiszPowoli("Wiedźma: Nie to nie, twoja strata.");
+                        PiszPowoli("WIEDŹMA : Hmpf... wróć, gdy się odważysz.");
                     }
                     else
                     {
@@ -2095,136 +1937,74 @@ namespace Gra_RPG
                 case 1:
                     if (gracz.ZabiciUpadliRycerze >= 5)
                     {
-                        PiszPowoli($"Wiedźma: Nieźle jak na takiego plebsa, {gracz.nick}.");
-                        ZakonczQuestWiedzmy(gracz, 50, 50, 2);
+                        PiszPowoli("WIEDŹMA : Kocioł znów bulgocze spokojnie. Dobra robota.");
+                        ZakonczQuestWiedzmy(gracz, 60, 100, 2);
 
-                        PiszPowoli("Wiedźma: Kolejnym twoim zadaniem będzie zabicie 5 Rycerzy Przysięgi.");
-                        Console.WriteLine("Nagroda: 75 złota i 60 XP");
+                        PiszPowoli("WIEDŹMA : Teraz czas na silniejszych. Rycerze Przysięgi nie dają mi spać.");
+                        PiszPowoli("Zadanie : Zabij 5 Rycerzy Przysięgi");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 90 złota i 150 XP");
+                        Console.ResetColor();
                     }
                     else
                     {
-                        PiszPowoli($"Wiedźma: Wróć, gdy zabijesz 5 Upadłych Rycerzy ({gracz.ZabiciUpadliRycerze}/5).");
+                        PiszPowoli($"WIEDŹMA : Jeszcze nie skończyłeś! ({gracz.ZabiciUpadliRycerze}/5 Upadłych rycerzy).");
                     }
                     break;
 
                 case 2:
                     if (gracz.ZabiciRycerzePrzysiegi >= 5)
                     {
-                        PiszPowoli($"Wiedźma: Całkiem nieźle, {gracz.nick}. Spełniłeś moje oczekiwania.");
-                        ZakonczQuestWiedzmy(gracz, 75, 60, 3);
+                        PiszPowoli("WIEDŹMA : Ich przysięgi zostały złamane na dobre. Czas na kolejny krok.");
+                        ZakonczQuestWiedzmy(gracz, 90, 150, 3);
 
-                        PiszPowoli("Wiedźma: Twoim następnym zadaniem będzie zabicie po 1 Rycerzu każdego typu.");
-                        Console.WriteLine("Nagroda: 100 złota i 75 XP");
+                        PiszPowoli("WIEDŹMA : Potrzebuję próbki od każdego rodzaju rycerza do mojego eliksiru.");
+                        PiszPowoli("Zadanie : Zabij po 1 Upadłym rycerzu, Rycerzu Przysięgi i Paladynie");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 120 złota i 200 XP");
+                        Console.ResetColor();
                     }
                     else
                     {
-                        PiszPowoli($"Wiedźma: Wróć, gdy zabijesz 5 Rycerzy Przysięgi ({gracz.ZabiciRycerzePrzysiegi}/5).");
+                        PiszPowoli($"WIEDŹMA : Jeszcze nie skończyłeś! ({gracz.ZabiciRycerzePrzysiegi}/5 Rycerzy Przysięgi).");
                     }
                     break;
 
                 case 3:
-                    if (gracz.ZabiciUpadliRycerze >= 1 &&
-                        gracz.ZabiciRycerzePrzysiegi >= 1 &&
-                        gracz.ZabiciPaladyni >= 1)
+                    if (gracz.ZabiciUpadliRycerze >= 1 && gracz.ZabiciRycerzePrzysiegi >= 1 && gracz.ZabiciPaladyni >= 1)
                     {
-                        PiszPowoli($"Wiedźma: Dobrze się spisałeś, {gracz.nick}.");
-                        ZakonczQuestWiedzmy(gracz, 100, 75, 4);
+                        PiszPowoli("WIEDŹMA : Idealnie, eliksir jest gotowy! Ale jeszcze nie koniec.");
+                        ZakonczQuestWiedzmy(gracz, 120, 200, 4);
+                        gracz.ZabiteDowolneRycerze = 0;
+                        ZapisGry.Zapisz(gracz);
 
-                        PiszPowoli("Wiedźma: Twoim następnym zadaniem będzie zabicie 20 dowolnych rycerzy.");
-                        Console.WriteLine("Nagroda: 150 złota i 100 XP");
+                        PiszPowoli("WIEDŹMA : Ostatnia prośba. Wytęp ich, ilu tylko zdołasz, aż zapadnie cisza!");
+                        PiszPowoli("Zadanie : Zabij 20 dowolnych rycerzy");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 250 złota i 400 XP");
+                        Console.ResetColor();
                     }
                     else
                     {
-                        PiszPowoli($"Wiedźma: Wróć, gdy zabijesz po 1 Rycerzu każdego typu: Upadły ({gracz.ZabiciUpadliRycerze}/1), Przysięgi ({gracz.ZabiciRycerzePrzysiegi}/1), Paladyn ({gracz.ZabiciPaladyni}/1).");
+                        PiszPowoli($"WIEDŹMA : Jeszcze nie skończyłeś! (Upadły {gracz.ZabiciUpadliRycerze}/1 | Przysięgi {gracz.ZabiciRycerzePrzysiegi}/1 | Paladyn {gracz.ZabiciPaladyni}/1).");
                     }
                     break;
 
                 case 4:
                     if (gracz.ZabiteDowolneRycerze >= 20)
                     {
-                        PiszPowoli($"Wiedźma: Niesamowite, {gracz.nick}! Pokazałeś, że jesteś godnym wojownikiem.");
-                        ZakonczQuestWiedzmy(gracz, 150, 100, 5);
-
-                        PiszPowoli("Wiedźma: Twoim następnym zadaniem bojowym będzie zabicie 5 Paladynów oraz 5 Rycerzy Przysięgi.");
-                        Console.WriteLine("Nagroda: 200 złota i 150 XP");
-                    }
-                    else
-                    {
-                        PiszPowoli($"Wiedźma: Zabij jeszcze {20 - gracz.ZabiteDowolneRycerze} rycerzy ({gracz.ZabiteDowolneRycerze}/20).");
-                    }
-                    break;
-
-                case 5:
-                    if (gracz.ZabiciPaladyni >= 5 && gracz.ZabiciRycerzePrzysiegi >= 5)
-                    {
-                        PiszPowoli($"Wiedźma: Niesamowite, {gracz.nick}! Pokazałeś, że jesteś godnym wojownikiem.");
-                        ZakonczQuestWiedzmy(gracz, 200, 150, 6);
-
-                        PiszPowoli("Wiedźma: Zabij 30 Upadłych Rycerzy.");
-                        Console.WriteLine("Nagroda: 150 złota i 100 XP");
-                    }
-                    else
-                    {
-                        PiszPowoli($"Wiedźma: Brakuje ci jeszcze: Paladynów ({gracz.ZabiciPaladyni}/5) oraz Rycerzy Przysięgi ({gracz.ZabiciRycerzePrzysiegi}/5).");
-                    }
-                    break;
-
-                case 6:
-                    if (gracz.ZabiciUpadliRycerze >= 30)
-                    {
-                        PiszPowoli($"Wiedźma: Brawo, jeszcze tylko dwa zadania, {gracz.nick}, i koniec.");
-                        ZakonczQuestWiedzmy(gracz, 150, 100, 7);
-
-                        PiszPowoli("Wiedźma: Zabij 10 Paladynów, 20 Rycerzy Przysięgi i 30 Upadłych Rycerzy.");
-                        Console.WriteLine("Nagroda: 300 złota i 200 XP");
-                    }
-                    else
-                    {
-                        PiszPowoli($"Wiedźma: Zabij jeszcze {30 - gracz.ZabiciUpadliRycerze} Upadłych Rycerzy ({gracz.ZabiciUpadliRycerze}/30).");
-                    }
-                    break;
-
-                case 7:
-                    if (gracz.ZabiciPaladyni >= 10 &&
-                        gracz.ZabiciRycerzePrzysiegi >= 20 &&
-                        gracz.ZabiciUpadliRycerze >= 30)
-                    {
-                        PiszPowoli($"Wiedźma: Niesamowite, {gracz.nick}! Pokazałeś, że jesteś godnym wojownikiem.");
-                        ZakonczQuestWiedzmy(gracz, 300, 200, 8);
-
-                        PiszPowoli("Wiedźma: Zabij Dowódcę Rycerzy (BOSS).");
-                        Console.WriteLine("Nagroda: 500 złota i 300 XP");
-                    }
-                    else
-                    {
-                        PiszPowoli($"Wiedźma: Brakuje ci jeszcze: Paladynów ({gracz.ZabiciPaladyni}/10), Rycerzy Przysięgi ({gracz.ZabiciRycerzePrzysiegi}/20), Upadłych Rycerzy ({gracz.ZabiciUpadliRycerze}/30).");
-                    }
-                    break;
-
-                case 8:
-                    if (gracz.PokonanyDowodcaRycerzy)
-                    {
-                        PiszPowoli($"Wiedźma: {gracz.nick}, pokazałeś, że jesteś godny przejścia do następnego piętra lochów.");
-
-
+                        PiszPowoli("WIEDŹMA : Cisza... wreszcie cisza. Dziękuję ci, wojowniku. To było moje ostatnie zadanie dla ciebie.");
+                        ZakonczQuestWiedzmy(gracz, 250, 400, 5);
                         gracz.ZakonczonyQuestlineWiedzmy = true;
-
-                        ZakonczQuestWiedzmy(gracz, 500, 300, 9);
-
-                        PiszPowoli("Wiedźma: To koniec, nie mam więcej zadań dla ciebie.");
+                        ZapisGry.Zapisz(gracz);
                     }
                     else
                     {
-                        PiszPowoli("Wiedźma: Pokonaj BOSS'a i wtedy wróć do mnie.");
+                        PiszPowoli($"WIEDŹMA : Jeszcze nie skończyłeś! ({gracz.ZabiteDowolneRycerze}/20 dowolnych rycerzy).");
                     }
-                    break;
-
-                default:
-                    PiszPowoli("Wiedźma: Ukończyłeś wszystkie moje zadania, może na kolejnych wyspach się pojawię i dam ci nowe.");
                     break;
             }
         }
-
 
         static void ZakonczQuestWiedzmy(bohater gracz, int zloto, int xp, int kolejnyQuest)
         {
@@ -2241,9 +2021,23 @@ namespace Gra_RPG
         }
 
         // =====================================================================
+        //                       WYPISYWANIE POWOLI
+        // =====================================================================
+        static void PiszPowoli(string tekst, int opoznienieMs = 10)
+        {
+            foreach (char znak in tekst)
+            {
+                Console.Write(znak);
+                Thread.Sleep(opoznienieMs);
+            }
+            Console.WriteLine();
+        }
+
+
+
+        // =====================================================================
         //                       QUESTLINE DZORDZO
         // =====================================================================
-
         static void DzordzoAutomaty(bohater gracz)
         {
             if (gracz.level < 50)
@@ -2269,7 +2063,7 @@ namespace Gra_RPG
                         PiszPowoli("DZORDZO777 : Zajebiście lecimy na automaty. O kurwa widzisz te zombiaki? Zabiłbyś je byśmy mogli pokręcić.");
                         PiszPowoli("Zadanie : Zabij 5 Rezonatorów");
                         Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine("Nagroda: 200 złota i 100 XP");
+                        Console.WriteLine("Nagroda: 150 złota i 100 XP");
                         Console.ResetColor();
 
                         gracz.AktywnyQuestDzordzo = 1;
@@ -2290,12 +2084,12 @@ namespace Gra_RPG
                     if (gracz.ZabiciRezonatorzy >= 5)
                     {
                         PiszPowoli("DZORDZO777 : Zajebiście przez ciebie będzie MEGA BIG WIN.");
-                        ZakonczQuestDzordzo(gracz, 200, 100, 2);
+                        ZakonczQuestDzordzo(gracz, 150, 100, 2);
 
                         PiszPowoli("DZORDZO777 : No kurwa tu jest jakiś spawner ja postoje tam w rogu i dopóki ich nie zabijesz poczekam wierze w ciebie.");
                         PiszPowoli("Zadanie : Zabij 5 zroślaków");
                         Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine("Nagroda: 250 złota i 150 XP");
+                        Console.WriteLine("Nagroda: 200 złota i 150 XP");
                         Console.ResetColor();
                     }
                     else
@@ -2303,16 +2097,17 @@ namespace Gra_RPG
                         PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciRezonatorzy}/5).");
                     }
                     break;
+
                 case 2:
                     if (gracz.ZabiciZroslacy >= 5)
                     {
-                        PiszPowoli("DZORDZO777 : MEGA BIG WIN! Dobra robota, maszyna sypie aż miło!");
-                        ZakonczQuestDzordzo(gracz, 250, 150, 3);
+                        PiszPowoli("DZORDZO777 : O KURWA SIADŁY TRZY SIÓDEMKI W LINII! Bębny kręcą jak pojebane!");
+                        ZakonczQuestDzordzo(gracz, 200, 150, 3);
 
-                        PiszPowoli("DZORDZO777 : Słuchaj, żeby dojść do sali VIP i zgarnąć główną pulę, musimy wyczyścić cały ten lokal. Zobacz, po automatach skaczą jakieś pokraki!");
+                        PiszPowoli("DZORDZO777 : Mordeczko wrzucam kolejną stówkę do maszyny, ale jakieś Skoczki skaczą po przyciskach! Zdejmij 5 sztuk bo nie mogę kliknąć SPIN!");
                         PiszPowoli("Zadanie : Zabij 5 Skoczków");
                         Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine("Nagroda: 300 złota i 200 XP");
+                        Console.WriteLine("Nagroda: 250 złota i 200 XP");
                         Console.ResetColor();
                     }
                     else
@@ -2324,23 +2119,182 @@ namespace Gra_RPG
                 case 3:
                     if (gracz.ZabiciSkoczcy >= 5)
                     {
-                        PiszPowoli("DZORDZO777 : Pięknie, przestały wreszcie skakać po przyciskach! Lecimy dalej z tematem!");
-                        ZakonczQuestDzordzo(gracz, 300, 200, 4);
+                        PiszPowoli("DZORDZO777 : Pięknie automatowiczu! Wjechały darmowe spiny, maszyna aż podskakuje!");
+                        ZakonczQuestDzordzo(gracz, 250, 200, 4);
 
-                        PiszPowoli("DZORDZO777 : Nastepne zadanie to : ...");
+                        PiszPowoli("DZORDZO777 : Teraz podbijamy stawkę na max bet! Zrobiła się zadyma, zajeb po 3 z każdego rodzaju bo mi zasłaniają ekran!");
+                        PiszPowoli("Zadanie : Zabij 3 Rezonatorów, 3 Zroślaków i 3 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 300 złota i 250 XP");
+                        Console.ResetColor();
                     }
                     else
                     {
                         PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciSkoczcy}/5).");
                     }
                     break;
+
+                case 4:
+                    if (gracz.ZabiciSkoczcy >= 3 && gracz.ZabiciZroslacy >= 3 && gracz.ZabiciRezonatorzy >= 3)
+                    {
+                        PiszPowoli("DZORDZO777 : Zajebiście to lecimy dalej nakurwiamy vixe na tych bębnach!");
+                        ZakonczQuestDzordzo(gracz, 300, 250, 5);
+
+                        PiszPowoli("DZORDZO777 : Słuchaj automatowiczu, wpadł mnożnik x10! Następne zadanie to zajebanie 10 zroślaków i 10 rezonatorów żebym mógł dalej kręcić.");
+                        PiszPowoli("Zadanie : Zabij 10 Rezonatorów i 10 Zroślaków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 375 złota i 300 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/3, Zroślacy: {gracz.ZabiciZroslacy}/3, Skoczki: {gracz.ZabiciSkoczcy}/3).");
+                    }
+                    break;
+
+                case 5:
+                    if (gracz.ZabiciRezonatorzy >= 10 && gracz.ZabiciZroslacy >= 10)
+                    {
+                        PiszPowoli("DZORDZO777 : Ale sieczka! Automat aż iskrzy od tych 777, żetony sypią się na podłogę!");
+                        ZakonczQuestDzordzo(gracz, 375, 300, 6);
+
+                        PiszPowoli("DZORDZO777 : Kurwa te skaczące pokraki chcą mi zajebać wygraną z podajnika! Rozwal 15 Skoczków!");
+                        PiszPowoli("Zadanie : Zabij 15 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 450 złota i 350 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/10, Zroślacy: {gracz.ZabiciZroslacy}/10).");
+                    }
+                    break;
+
+                case 6:
+                    if (gracz.ZabiciSkoczcy >= 15)
+                    {
+                        PiszPowoli("DZORDZO777 : No i elegancko mordeczko! Patrz jakie linie lecą, wtorek oddaje jak złoto!");
+                        ZakonczQuestDzordzo(gracz, 450, 350, 7);
+
+                        PiszPowoli("DZORDZO777 : Idziemy na automaty dla grubych ryb! Wyczyść 12 Zroślaków i 12 Skoczków, bo stoją przy najlepszej maszynie!");
+                        PiszPowoli("Zadanie : Zabij 12 Zroślaków i 12 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 525 złota i 425 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć ({gracz.ZabiciSkoczcy}/15).");
+                    }
+                    break;
+
+                case 7:
+                    if (gracz.ZabiciZroslacy >= 12 && gracz.ZabiciSkoczcy >= 12)
+                    {
+                        PiszPowoli("DZORDZO777 : O KURWA WJECHAŁ BONUS ROUND! Cały ekran w wildach, trzymaj mnie!");
+                        ZakonczQuestDzordzo(gracz, 525, 425, 8);
+
+                        PiszPowoli("DZORDZO777 : Teraz prawdziwy test automatowicza przed wejściem na VIPy! Rozjeb po 7 z każdego rodzaju!");
+                        PiszPowoli("Zadanie : Zabij 7 Rezonatorów, 7 Zroślaków i 7 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 600 złota i 500 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Zroślacy: {gracz.ZabiciZroslacy}/12, Skoczki: {gracz.ZabiciSkoczcy}/12).");
+                    }
+                    break;
+
+                case 8:
+                    if (gracz.ZabiciRezonatorzy >= 7 && gracz.ZabiciZroslacy >= 7 && gracz.ZabiciSkoczcy >= 7)
+                    {
+                        PiszPowoli("DZORDZO777 : Jesteś jebany król hazardu! Wbijamy na strefę VIP kręcić za grube banknoty!");
+                        ZakonczQuestDzordzo(gracz, 600, 500, 9);
+
+                        PiszPowoli("DZORDZO777 : Wrzucam tysiaka do maszyny! Zrób mi tu spokój, rozwal 15 Rezonatorów i 15 Skoczków!");
+                        PiszPowoli("Zadanie : Zabij 15 Rezonatorów i 15 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 700 złota i 600 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/7, Zroślacy: {gracz.ZabiciZroslacy}/7, Skoczki: {gracz.ZabiciSkoczcy}/7).");
+                    }
+                    break;
+
+                case 9:
+                    if (gracz.ZabiciRezonatorzy >= 15 && gracz.ZabiciSkoczcy >= 15)
+                    {
+                        PiszPowoli("DZORDZO777 : SUPER BIG WIN SIADŁ! Dzwonią dzwonki w całym kasynie, jedziemy dalej!");
+                        ZakonczQuestDzordzo(gracz, 700, 600, 10);
+
+                        PiszPowoli("DZORDZO777 : Słuchaj automatowiczu, teraz totalny all-in! Zdejmij po 12 z każdego rodzaju!");
+                        PiszPowoli("Zadanie : Zabij 12 Rezonatorów, 12 Zroślaków i 12 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 777 złota i 700 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/15, Skoczki: {gracz.ZabiciSkoczcy}/15).");
+                    }
+                    break;
+
+                case 10:
+                    if (gracz.ZabiciRezonatorzy >= 12 && gracz.ZabiciZroslacy >= 12 && gracz.ZabiciSkoczcy >= 12)
+                    {
+                        PiszPowoli("DZORDZO777 : MEGA JACKPOT JUŻ ŚWIECI NA TABLICY! Jeszcze jeden obrót i rozbijamy ten lokal!");
+                        ZakonczQuestDzordzo(gracz, 777, 700, 11);
+
+                        PiszPowoli("DZORDZO777 : Przed złotym automatem stoi ostatnia fala ścierwa! Wyczyść po 15 z każdego rodzaju!");
+                        PiszPowoli("Zadanie : Zabij 15 Rezonatorów, 15 Zroślaków i 15 Skoczków");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 850 złota i 800 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/12, Zroślacy: {gracz.ZabiciZroslacy}/12, Skoczki: {gracz.ZabiciSkoczcy}/12).");
+                    }
+                    break;
+
+                case 11:
+                    if (gracz.ZabiciRezonatorzy >= 15 && gracz.ZabiciZroslacy >= 15 && gracz.ZabiciSkoczcy >= 15)
+                    {
+                        PiszPowoli("DZORDZO777 : KURWA CO ZA RZEŹ! Ale patrz kto siedzi przy złotym jednorękim bandycie – to sam Boss Kasyna!");
+                        ZakonczQuestDzordzo(gracz, 850, 800, 12);
+
+                        PiszPowoli("DZORDZO777 : Mordeczko gramy o pełną pulę, cały wtorek na to czekaliśmy! Rozpierdol Bossa Kasyna i kręcimy finałowego spina!");
+                        PiszPowoli("Zadanie : Pokonaj Ogromny Automat (Boss Kasyna)");
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.WriteLine("Nagroda: 1000 złota i 1000 XP");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        PiszPowoli($"DZORDZO777 : KURWA! Zabij ich i dopiero wróć (Rezonatorzy: {gracz.ZabiciRezonatorzy}/15, Zroślacy: {gracz.ZabiciZroslacy}/15, Skoczki: {gracz.ZabiciSkoczcy}/15).");
+                    }
+                    break;
+
+                case 12:
+                    if (gracz.ZabityBossKasyna)
+                    {
+                        PiszPowoli("DZORDZO777 : JEST KURWA! MEGA ULTRA GRAND JACKPOT! 777 SIADŁO NA KAŻDEJ LINII! Dzięki automatowiczu, to był najlepszy wtorek w życiu!");
+                        ZakonczQuestDzordzo(gracz, 1000, 1000, 13);
+                        gracz.ZakonczonyQuestlineDzordzo = true;
+                        ZapisGry.Zapisz(gracz);
+                    }
+                    else
+                    {
+                        PiszPowoli("DZORDZO777 : KURWA! Boss Kasyna dalej trzyma łapę na złotej maszynie, idź go rozwal i wracaj kręcić!");
+                    }
+                    break;
             }
         }
 
-
-
-
-                    static void ZakonczQuestDzordzo(bohater gracz, int zloto, int xp, int kolejnyQuest)
+        static void ZakonczQuestDzordzo(bohater gracz, int zloto, int xp, int kolejnyQuest)
         {
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine($"Otrzymujesz nagrodę: +{zloto} złota oraz +{xp} XP!");
@@ -2355,284 +2309,283 @@ namespace Gra_RPG
         }
 
 
-
-
         // =====================================================================
         //                       FUNKCJA ZMIANY KOLORÓW
         // =====================================================================
         static void Kolory(string tekst, string kolor = "bialy")
-            {
-                if (kolor == "czerwony") Console.ForegroundColor = ConsoleColor.Red;
-                else if (kolor == "zielony") Console.ForegroundColor = ConsoleColor.Green;
-                else if (kolor == "bialy") Console.ForegroundColor = ConsoleColor.White;
-                else if (kolor == "szary") Console.ForegroundColor = ConsoleColor.Gray;
-                else Console.ResetColor();
+        {
+            if (kolor == "czerwony") Console.ForegroundColor = ConsoleColor.Red;
+            else if (kolor == "zielony") Console.ForegroundColor = ConsoleColor.Green;
+            else if (kolor == "bialy") Console.ForegroundColor = ConsoleColor.White;
+            else if (kolor == "szary") Console.ForegroundColor = ConsoleColor.Gray;
+            else Console.ResetColor();
 
-                Console.WriteLine(tekst);
+            Console.WriteLine(tekst);
+            Console.ResetColor();
+        }
+
+
+        // =====================================================================
+        //                            GŁÓWNA FUNKCJA
+        // =====================================================================
+        static void Main(string[] args)
+        {
+            bohater gracz = null;
+
+            try
+            {
+                gracz = ZapisGry.Wczytaj();
+            }
+            catch (InvalidDataException ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"Błąd wczytywania zapisu: {ex.Message}");
+                Console.WriteLine("Tworzenie nowej postaci...");
                 Console.ResetColor();
             }
 
-            // =====================================================================
-            //                            GŁÓWNA FUNKCJA
-            // =====================================================================
-            static void Main(string[] args)
+            if (gracz == null)
             {
-                bohater gracz = null;
+                Console.Write("Podaj swój nick: ");
+                string wpisanynick = Console.ReadLine();
+                string wybranaKlasa = "";
+                string wybranaWyspa = "";
+                int startoweHP = 100;
+                int startowyAtak = 10;
+                int startowaMana = 50;
 
-                try
+                bool petla = true;
+                while (petla)
                 {
-                    gracz = ZapisGry.Wczytaj();
-                }
-                catch (InvalidDataException ex)
-                {
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    Console.WriteLine($"Błąd wczytywania zapisu: {ex.Message}");
-                    Console.WriteLine("Tworzenie nowej postaci...");
-                    Console.ResetColor();
-                }
-
-                if (gracz == null)
-                {
-                    Console.Write("Podaj swój nick: ");
-                    string wpisanynick = Console.ReadLine();
-                    string wybranaKlasa = "";
-                    string wybranaWyspa = "";
-                    int startoweHP = 100;
-                    int startowyAtak = 10;
-                    int startowaMana = 50;
-
-                    bool petla = true;
-                    while (petla)
-                    {
-                        Console.WriteLine("\nWybierz klasę postaci:");
-                        Console.WriteLine("1. Wojownik (HP: 130, Atak: 12, Mana: 20)");
-                        Console.WriteLine("2. Mag (HP: 80, Atak: 16, Mana: 100)");
-                        Console.Write("Twój wybór (1 lub 2): ");
-                        string wybor = Console.ReadLine();
-
-                        if (wybor == "1")
-                        {
-                            wybranaKlasa = "Wojownik";
-                            startoweHP = 130;
-                            startowyAtak = 12;
-                            startowaMana = 20;
-                            petla = false;
-                        }
-                        else if (wybor == "2")
-                        {
-                            wybranaKlasa = "Mag";
-                            startoweHP = 80;
-                            startowyAtak = 16;
-                            startowaMana = 100;
-                            petla = false;
-                        }
-                        else
-                        {
-                            Console.WriteLine("Nieprawidłowy wybór! Wpisz 1 lub 2.");
-                        }
-                    }
-
-                    petla = true;
-                    while (petla)
-                    {
-                        Console.WriteLine("\n1. Zatoka Wisielców (Zalecana dla klasy Wojownik)");
-                        Console.WriteLine("2. Szklany Atol (Zalecany dla klasy Mag)");
-                        Console.WriteLine("3. Wyspy Szmaragdowej Mgły (Neutralna wyspa dobra dla dwóch klas)");
-                        Console.Write("Wybierz sobie startową wyspę: ");
-                        string wybor = Console.ReadLine();
-
-                        if (wybor == "1")
-                        {
-                            wybranaWyspa = "Zatoka Wisielców";
-                            Console.WriteLine($"Wybrałeś {wybranaWyspa}");
-                            petla = false;
-                        }
-                        else if (wybor == "2")
-                        {
-                            wybranaWyspa = "Szklany Atol";
-                            Console.WriteLine($"Wybrałeś {wybranaWyspa}");
-                            petla = false;
-                        }
-                        else if (wybor == "3")
-                        {
-                            wybranaWyspa = "Wyspy Szmaragdowej Mgły";
-                            Console.WriteLine($"Wybrałeś {wybranaWyspa}");
-                            petla = false;
-                        }
-                        else
-                        {
-                            Console.WriteLine("Zły wybór spróbuj ponownie");
-                        }
-                    }
-
-                    gracz = new bohater();
-                    gracz.nick = wpisanynick;
-                    gracz.klasa = wybranaKlasa;
-                    gracz.wyspa = wybranaWyspa;
-                    gracz.mikstury = new Mikstury();
-                    gracz.mikstury.Sila = 0;
-                    gracz.mikstury.Szybkosc = 0;
-                    gracz.mikstury.Defensywa = 0;
-                    gracz.mikstury.Leczenie = 1;
-                    gracz.mana = startowaMana;
-                    gracz.level = 1;
-                    gracz.xp = 0;
-                    gracz.zloto = 25;
-                    gracz.BazoweMaxHP = startoweHP;
-                    gracz.HP = startoweHP;
-                    gracz.BazowyAtak = startowyAtak;
-                    gracz.CalkowityAtak = startowyAtak;
-                    gracz.Samouczek = false;
-
-                    Console.WriteLine($"\nUtworzono postać: {gracz.nick} ({gracz.klasa})! Twoja lokalizacja: {gracz.wyspa}.");
-                    ZapisGry.Zapisz(gracz);
-                }
-
-                Console.WriteLine($"Witamy ponownie, {gracz.nick} ({gracz.klasa})!\tzrespiłeś się w: {gracz.wyspa}.");
-
-                if (!gracz.Samouczek)
-                {
-                    Console.WriteLine("\nCzy chciałbyś przejść samouczek --- 1. Tak\t2. Nie");
-                    Console.Write("Twój wybór: ");
+                    Console.WriteLine("\nWybierz klasę postaci:");
+                    Console.WriteLine("1. Wojownik (HP: 130, Atak: 12, Mana: 20)");
+                    Console.WriteLine("2. Mag (HP: 80, Atak: 16, Mana: 100)");
+                    Console.Write("Twój wybór (1 lub 2): ");
                     string wybor = Console.ReadLine();
-                    gracz.Samouczek = true;
 
                     if (wybor == "1")
                     {
-                        Console.Clear();
-                        PiszPowoli("Świetny wybór! Zanim ruszysz na pole bitwy, pokażę Ci, jak przetrwać w tym świecie.");
-                        Thread.Sleep(1000);
-
-                        Przedmiot mieczStartowy = new Przedmiot
-                        {
-                            Slot = "Bron",
-                            Nazwa = "Drewniany miecz",
-                            Cena = 10,
-                            Atk = 10,
-                            Def = 0,
-                            HP = 0,
-                            Mana = 0,
-                            Kryt = 5
-                        };
-                        UstawZalozony(gracz, mieczStartowy);
-                        gracz.BazowyAtak += mieczStartowy.Atk;
-                        gracz.CalkowityAtak += mieczStartowy.Atk;
-
-                        Console.ForegroundColor = ConsoleColor.Yellow;
-                        Console.WriteLine("\n[OTRZYMANO PRZEDMIOT]: Drewniany miecz (+10 Ataku, +5% Kryt) - założony automatycznie!");
-                        Console.ResetColor();
-                        Thread.Sleep(1000);
-
-                        Console.WriteLine("\n--- WSKAZÓWKA DLA TWOJEJ KLASY ---");
-                        if (gracz.klasa == "Mag")
-                        {
-                            Console.WriteLine("Wybrałeś Maga: masz potężny atak i dużo many, ale tylko 80 HP.");
-                            Console.WriteLine("Pamiętaj, że magowie zadają 2x mniej obrażeń ghoulom — kup zapas mikstur leczenia!");
-                        }
-                        else
-                        {
-                            Console.WriteLine("Wybrałeś Wojownika: masz 130 HP, co pozwoli Ci łatwo przetrwać pierwsze starcia.");
-                        }
-                        Console.WriteLine("\nNaciśnij dowolny klawisz, aby przejść do treningu walki...");
-                        Console.ReadKey();
-
-                        Console.Clear();
-                        Console.WriteLine("=== TRENING WALKI ===");
-                        Console.WriteLine("Przed Tobą stoi Manekin Treningowy (HP: 25). Pokonaj go!");
-                        int hpManekina = 25;
-
-                        while (hpManekina > 0)
-                        {
-                            Console.WriteLine($"\nTwoje HP: {gracz.HP}/{gracz.BazoweMaxHP} | Twój Atak: {gracz.CalkowityAtak}");
-                            Console.WriteLine($"Manekin HP: {hpManekina}");
-                            Console.WriteLine("1. Atakuj mieczem");
-                            Console.WriteLine($"2. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
-                            Console.Write("Akcja: ");
-                            string akcja = Console.ReadLine();
-
-                            if (akcja == "1")
-                            {
-                                int zadane = ObliczAtakGracza(gracz, out bool czyKrytyk);
-                                hpManekina -= zadane;
-
-                                if (czyKrytyk)
-                                {
-                                    Console.ForegroundColor = ConsoleColor.Yellow;
-                                    Console.Write("KRYTYK! (1.5x) ");
-                                    Console.ResetColor();
-                                }
-                                Console.WriteLine($"Uderzasz manekina za {zadane} obrażeń!");
-                                if (hpManekina > 0)
-                                {
-                                    Console.WriteLine("Manekin oddaje (ćwiczebnie) za 2 obr. (W prawdziwej walce masz 50% szans na unik!).");
-                                    gracz.HP = Math.Max(1, gracz.HP - 2);
-                                }
-                            }
-                            else if (akcja == "2")
-                            {
-                                if (gracz.mikstury.Leczenie > 0)
-                                {
-                                    gracz.mikstury.Leczenie--;
-                                    gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
-                                    Console.ForegroundColor = ConsoleColor.Green;
-                                    Console.WriteLine("Wypito miksturę! Odzyskano HP.");
-                                    Console.ResetColor();
-                                }
-                                else
-                                {
-                                    Console.ForegroundColor = ConsoleColor.Red;
-                                    Console.WriteLine("UWAŻAJ: W prawdziwej walce próba wypicia pustej mikstury kosztuje Cię 5 HP!");
-                                    Console.ResetColor();
-                                }
-                            }
-                            else
-                            {
-                                Console.WriteLine("Wpisz 1 lub 2.");
-                            }
-                        }
-
-                        gracz.HP = gracz.BazoweMaxHP;
-                        Console.ForegroundColor = ConsoleColor.Green;
-                        Console.WriteLine("\nŚwietnie! Manekin pokonany, a Twoje HP zostało odnowione do pełna.");
-                        Console.ResetColor();
-                        Thread.Sleep(1000);
-
-                        Console.WriteLine("\n=== ZASADY PRZETRWANIA (WAŻNE!) ===");
-                        Console.WriteLine("1. BLOKADA LOCHÓW: Gdy wejdziesz polować na ghoule, nie wrócisz do HUBu, dopóki nie wbijesz 5 POZIOMU!");
-                        Console.WriteLine("2. PRZYGOTOWANIE: Zanim tam pójdziesz, zajrzyj w HUBie do 'Dzielnicy sklepowej' (opcja 5) po mikstury leczenia (10g/szt.) lub sprzęt u Kowala.");
-                        Console.WriteLine("3. CELE GRY: Od 10 LVL możesz wyzwać BOSSa (BERU), a od 15 LVL odblokujesz Wiedźmę i Martwych Rycerzy.");
-                        Console.WriteLine("\nNaciśnij dowolny klawisz, aby podejść do Grega po pierwsze zadanie...");
-                        Console.ReadKey();
-
-                        Console.Clear();
-                        Console.WriteLine("Podchodzisz do Grega (zadania od niego dają dodatkowe złoto i XP):\n");
-                        rozmawiajZGriegiem(gracz);
+                        wybranaKlasa = "Wojownik";
+                        startoweHP = 130;
+                        startowyAtak = 12;
+                        startowaMana = 20;
+                        petla = false;
+                    }
+                    else if (wybor == "2")
+                    {
+                        wybranaKlasa = "Mag";
+                        startoweHP = 80;
+                        startowyAtak = 16;
+                        startowaMana = 100;
+                        petla = false;
                     }
                     else
                     {
-                        Przedmiot zepsutyMiecz = new Przedmiot
-                        {
-                            Slot = "Bron",
-                            Nazwa = "Zepsuty drewniany miecz",
-                            Cena = 5,
-                            Atk = 5,
-                            Def = 0,
-                            HP = 0,
-                            Mana = 0,
-                            Kryt = 0
-                        };
-                        UstawZalozony(gracz, zepsutyMiecz);
-                        gracz.BazowyAtak += zepsutyMiecz.Atk;
-                        gracz.CalkowityAtak += zepsutyMiecz.Atk;
-                        gracz.zloto += 75;
-
-                        Console.WriteLine("Na dobry początek masz tutaj dodatkowe 75 złota i zepsuty drewniany miecz (+5 do ataku).");
+                        Console.WriteLine("Nieprawidłowy wybór! Wpisz 1 lub 2.");
                     }
-
-                    ZapisGry.Zapisz(gracz);
                 }
 
-                Hub(gracz);
+                petla = true;
+                while (petla)
+                {
+                    Console.WriteLine("\n1. Zatoka Wisielców (Zalecana dla klasy Wojownik)");
+                    Console.WriteLine("2. Szklany Atol (Zalecany dla klasy Mag)");
+                    Console.WriteLine("3. Wyspy Szmaragdowej Mgły (Neutralna wyspa dobra dla dwóch klas)");
+                    Console.Write("Wybierz sobie startową wyspę: ");
+                    string wybor = Console.ReadLine();
+
+                    if (wybor == "1")
+                    {
+                        wybranaWyspa = "Zatoka Wisielców";
+                        Console.WriteLine($"Wybrałeś {wybranaWyspa}");
+                        petla = false;
+                    }
+                    else if (wybor == "2")
+                    {
+                        wybranaWyspa = "Szklany Atol";
+                        Console.WriteLine($"Wybrałeś {wybranaWyspa}");
+                        petla = false;
+                    }
+                    else if (wybor == "3")
+                    {
+                        wybranaWyspa = "Wyspy Szmaragdowej Mgły";
+                        Console.WriteLine($"Wybrałeś {wybranaWyspa}");
+                        petla = false;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Zły wybór spróbuj ponownie");
+                    }
+                }
+
+                gracz = new bohater();
+                gracz.nick = wpisanynick;
+                gracz.klasa = wybranaKlasa;
+                gracz.wyspa = wybranaWyspa;
+                gracz.mikstury = new Mikstury();
+                gracz.mikstury.Sila = 0;
+                gracz.mikstury.Szybkosc = 0;
+                gracz.mikstury.Defensywa = 0;
+                gracz.mikstury.Leczenie = 1;
+                gracz.mana = startowaMana;
+                gracz.level = 1;
+                gracz.xp = 0;
+                gracz.zloto = 25;
+                gracz.BazoweMaxHP = startoweHP;
+                gracz.HP = startoweHP;
+                gracz.BazowyAtak = startowyAtak;
+                gracz.CalkowityAtak = startowyAtak;
+                gracz.Samouczek = false;
+
+                Console.WriteLine($"\nUtworzono postać: {gracz.nick} ({gracz.klasa})! Twoja lokalizacja: {gracz.wyspa}.");
+                ZapisGry.Zapisz(gracz);
             }
+
+            Console.WriteLine($"Witamy ponownie, {gracz.nick} ({gracz.klasa})!\tzrespiłeś się w: {gracz.wyspa}.");
+
+            if (!gracz.Samouczek)
+            {
+                Console.WriteLine("\nCzy chciałbyś przejść samouczek --- 1. Tak\t2. Nie");
+                Console.Write("Twój wybór: ");
+                string wybor = Console.ReadLine();
+                gracz.Samouczek = true;
+
+                if (wybor == "1")
+                {
+                    Console.Clear();
+                    PiszPowoli("Świetny wybór! Zanim ruszysz na pole bitwy, pokażę Ci, jak przetrwać w tym świecie.");
+                    Thread.Sleep(1000);
+
+                    Przedmiot mieczStartowy = new Przedmiot
+                    {
+                        Slot = "Bron",
+                        Nazwa = "Drewniany miecz",
+                        Cena = 10,
+                        Atk = 10,
+                        Def = 0,
+                        HP = 0,
+                        Mana = 0,
+                        Kryt = 5
+                    };
+                    UstawZalozony(gracz, mieczStartowy);
+                    gracz.BazowyAtak += mieczStartowy.Atk;
+                    gracz.CalkowityAtak += mieczStartowy.Atk;
+
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.WriteLine("\n[OTRZYMANO PRZEDMIOT]: Drewniany miecz (+10 Ataku, +5% Kryt) - założony automatycznie!");
+                    Console.ResetColor();
+                    Thread.Sleep(1000);
+
+                    Console.WriteLine("\n--- WSKAZÓWKA DLA TWOJEJ KLASY ---");
+                    if (gracz.klasa == "Mag")
+                    {
+                        Console.WriteLine("Wybrałeś Maga: masz potężny atak i dużo many, ale tylko 80 HP.");
+                        Console.WriteLine("Pamiętaj, że magowie zadają 2x mniej obrażeń ghoulom — kup zapas mikstur leczenia!");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Wybrałeś Wojownika: masz 130 HP, co pozwoli Ci łatwo przetrwać pierwsze starcia.");
+                    }
+                    Console.WriteLine("\nNaciśnij dowolny klawisz, aby przejść do treningu walki...");
+                    Console.ReadKey();
+
+                    Console.Clear();
+                    Console.WriteLine("=== TRENING WALKI ===");
+                    Console.WriteLine("Przed Tobą stoi Manekin Treningowy (HP: 25). Pokonaj go!");
+                    int hpManekina = 25;
+
+                    while (hpManekina > 0)
+                    {
+                        Console.WriteLine($"\nTwoje HP: {gracz.HP}/{gracz.BazoweMaxHP} | Twój Atak: {gracz.CalkowityAtak}");
+                        Console.WriteLine($"Manekin HP: {hpManekina}");
+                        Console.WriteLine("1. Atakuj mieczem");
+                        Console.WriteLine($"2. Wypij miksturę leczenia (+30 HP) [Posiadasz: {gracz.mikstury.Leczenie}]");
+                        Console.Write("Akcja: ");
+                        string akcja = Console.ReadLine();
+
+                        if (akcja == "1")
+                        {
+                            int zadane = ObliczAtakGracza(gracz, out bool czyKrytyk);
+                            hpManekina -= zadane;
+
+                            if (czyKrytyk)
+                            {
+                                Console.ForegroundColor = ConsoleColor.Yellow;
+                                Console.Write("KRYTYK! (1.5x) ");
+                                Console.ResetColor();
+                            }
+                            Console.WriteLine($"Uderzasz manekina za {zadane} obrażeń!");
+                            if (hpManekina > 0)
+                            {
+                                Console.WriteLine("Manekin oddaje (ćwiczebnie) za 2 obr. (W prawdziwej walce masz 50% szans na unik!).");
+                                gracz.HP = Math.Max(1, gracz.HP - 2);
+                            }
+                        }
+                        else if (akcja == "2")
+                        {
+                            if (gracz.mikstury.Leczenie > 0)
+                            {
+                                gracz.mikstury.Leczenie--;
+                                gracz.HP = Math.Min(gracz.BazoweMaxHP, gracz.HP + 30);
+                                Console.ForegroundColor = ConsoleColor.Green;
+                                Console.WriteLine("Wypito miksturę! Odzyskano HP.");
+                                Console.ResetColor();
+                            }
+                            else
+                            {
+                                Console.ForegroundColor = ConsoleColor.Red;
+                                Console.WriteLine("UWAŻAJ: W prawdziwej walce próba wypicia pustej mikstury kosztuje Cię 5 HP!");
+                                Console.ResetColor();
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Wpisz 1 lub 2.");
+                        }
+                    }
+
+                    gracz.HP = gracz.BazoweMaxHP;
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine("\nŚwietnie! Manekin pokonany, a Twoje HP zostało odnowione do pełna.");
+                    Console.ResetColor();
+                    Thread.Sleep(1000);
+
+                    Console.WriteLine("\n=== ZASADY PRZETRWANIA (WAŻNE!) ===");
+                    Console.WriteLine("1. BLOKADA LOCHÓW: Gdy wejdziesz polować na ghoule, nie wrócisz do HUBu, dopóki nie wbijesz 5 POZIOMU!");
+                    Console.WriteLine("2. PRZYGOTOWANIE: Zanim tam pójdziesz, zajrzyj w HUBie do 'Dzielnicy sklepowej' (opcja 4) po mikstury leczenia (10g/szt.) lub sprzęt u Kowala.");
+                    Console.WriteLine("3. CELE GRY: Od 10 LVL możesz wyzwać BOSSa (BERU), a od 15 LVL odwiedź Chatkę Wiedźmy w Dzielnicy Sklepowej.");
+                    Console.WriteLine("\nNaciśnij dowolny klawisz, aby podejść do Grega po pierwsze zadanie...");
+                    Console.ReadKey();
+
+                    Console.Clear();
+                    Console.WriteLine("Podchodzisz do Grega (zadania od niego dają dodatkowe złoto i XP):\n");
+                    rozmawiajZGriegiem(gracz);
+                }
+                else
+                {
+                    Przedmiot zepsutyMiecz = new Przedmiot
+                    {
+                        Slot = "Bron",
+                        Nazwa = "Zepsuty drewniany miecz",
+                        Cena = 5,
+                        Atk = 5,
+                        Def = 0,
+                        HP = 0,
+                        Mana = 0,
+                        Kryt = 0
+                    };
+                    UstawZalozony(gracz, zepsutyMiecz);
+                    gracz.BazowyAtak += zepsutyMiecz.Atk;
+                    gracz.CalkowityAtak += zepsutyMiecz.Atk;
+                    gracz.zloto += 75;
+
+                    Console.WriteLine("Na dobry początek masz tutaj dodatkowe 75 złota i zepsuty drewniany miecz (+5 do ataku).");
+                }
+
+                ZapisGry.Zapisz(gracz);
+            }
+
+            Hub(gracz);
         }
     }
+}
